@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Answerify doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "**Never paste your API key** here, in logs or in screenshots."
+  - type: input
+    id: version
+    attributes:
+      label: Answerify version
+      description: Shown in Settings, bottom left.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows version
+      options: [Windows 11, Windows 10]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Settings
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or error text
+      description: Optional. Remove any API key or personal information first.
