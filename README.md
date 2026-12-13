@@ -138,3 +138,9 @@ Output:
 ## Security & Architecture
 
 For complete architectural details, Electron checklist compliance, and credential lifecycle documentation, refer to [SECURITY.md](file:///c:/Users/sardo/Documents/Answerify/SECURITY.md).
+
+---
+
+## License
+
+[MIT](LICENSE)
