@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { AppSettings, PartialAppSettings } from '@shared/types';
 import { DEFAULT_GEMINI_MODEL, DEFAULT_SETTINGS, isRetiredGeminiModel } from '@shared/constants';
+import { isLang, Lang } from '@shared/i18n';
 import { CredentialStorageService } from './credential-storage';
 import { createLogger } from '@main/utils/logger';
 
@@ -18,10 +19,11 @@ export class SettingsService {
   private credentialStorage: CredentialStorageService;
   private inMemorySettings: AppSettings;
 
-  constructor(userDataDir: string, credentialStorage: CredentialStorageService) {
+  /** `firstRunLanguage` applies only to a fresh install; existing users keep Uzbek until they change it. */
+  constructor(userDataDir: string, credentialStorage: CredentialStorageService, firstRunLanguage: Lang = 'uz') {
     this.settingsFilePath = path.join(userDataDir, 'settings.json');
     this.credentialStorage = credentialStorage;
-    this.inMemorySettings = { ...DEFAULT_SETTINGS };
+    this.inMemorySettings = { ...DEFAULT_SETTINGS, language: firstRunLanguage };
     this.load();
   }
 
@@ -37,6 +39,9 @@ export class SettingsService {
           ...DEFAULT_SETTINGS,
           ...parsed,
         };
+        if (!isLang(this.inMemorySettings.language)) {
+          this.inMemorySettings.language = DEFAULT_SETTINGS.language;
+        }
         if (isRetiredGeminiModel(this.inMemorySettings.geminiModel)) {
           logger.warn(
             `Saved model "${this.inMemorySettings.geminiModel}" is no longer available; switching to ${DEFAULT_GEMINI_MODEL}`

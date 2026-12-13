@@ -14,34 +14,35 @@ import {
   Check,
 } from '@phosphor-icons/react';
 import { Bubble, Button, Choices, Group, Kbd, Notice, Row, Switch } from './ui';
+import { useI18n } from '../i18n';
+import { LANGUAGES, modelDescription, TKey } from '@shared/i18n';
 
 type Section = 'key' | 'screen' | 'updates';
+type T = ReturnType<typeof useI18n>['t'];
 
-const NAV: { id: Section; label: string; Icon: typeof Key }[] = [
-  { id: 'key', label: 'Kalit va model', Icon: Key },
-  { id: 'screen', label: 'Ekran va oyna', Icon: Monitor },
-  { id: 'updates', label: 'Yangilanish', Icon: DownloadSimple },
+const NAV: { id: Section; label: TKey; Icon: typeof Key }[] = [
+  { id: 'key', label: 'nav_key', Icon: Key },
+  { id: 'screen', label: 'nav_screen', Icon: Monitor },
+  { id: 'updates', label: 'nav_updates', Icon: DownloadSimple },
 ];
 
-const INTERVAL_PRESETS = [
-  { value: 3, label: '3 s' },
-  { value: 10, label: '10 s' },
-  { value: 30, label: '30 s' },
-  { value: 60, label: '1 daq' },
-  { value: 300, label: '5 daq' },
-];
+const formatSeconds = (s: number, t: T) =>
+  s < 60
+    ? `${s} ${t('unit_s')}`
+    : `${Math.floor(s / 60)} ${t('unit_min')}${s % 60 ? ` ${s % 60} ${t('unit_s')}` : ''}`;
 
-const DELAY_PRESETS = PREPARATION_DELAY_PRESETS.map((p) => ({
-  value: p.seconds as number,
-  label: p.seconds === 0 ? 'Darhol' : `${p.seconds} s`,
-}));
+const intervalPresets = (t: T) => [3, 10, 30, 60, 300].map((value) => ({ value, label: formatSeconds(value, t) }));
 
-const formatSeconds = (s: number) =>
-  s < 60 ? `${s} s` : `${Math.floor(s / 60)} daq${s % 60 ? ` ${s % 60} s` : ''}`;
+const delayPresets = (t: T) =>
+  PREPARATION_DELAY_PRESETS.map((p) => ({
+    value: p.seconds as number,
+    label: p.seconds === 0 ? t('delay_now') : `${p.seconds} ${t('unit_s')}`,
+  }));
 
 const isKnownModel = (id: string) => SUPPORTED_MODELS.some((m) => m.id === id);
 
 export const SettingsView: React.FC = () => {
+  const { t, lang, setLang } = useI18n();
   const [section, setSection] = useState<Section>('key');
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
@@ -169,7 +170,7 @@ export const SettingsView: React.FC = () => {
   };
 
   const handleClearKey = async () => {
-    if (!window.confirm("Saqlangan API kalit bu kompyuterdan o'chiriladi. Davom etasizmi?")) return;
+    if (!window.confirm(t('key_clear_confirm'))) return;
     await window.electronAPI.clearApiKey();
     setTestResult(null);
     await refreshKeyStatus();
@@ -201,12 +202,12 @@ export const SettingsView: React.FC = () => {
 
   const modelName =
     SUPPORTED_MODELS.find((m) => m.id === activeModel)?.name ?? (activeModel || DEFAULT_GEMINI_MODEL);
-  const title = NAV.find((n) => n.id === section)!.label;
+  const title = t(NAV.find((n) => n.id === section)!.label);
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-paper text-text">
       {/* Navigation */}
-      <nav aria-label="Bo'limlar" className="flex w-[216px] flex-shrink-0 flex-col px-3 pb-4 pt-5">
+      <nav aria-label={t('nav_sections')} className="flex w-[216px] flex-shrink-0 flex-col px-3 pb-4 pt-5">
         <div className="mb-6 flex items-center gap-2.5 px-2.5">
           <img src="icon.png" alt="" className="h-7 w-7" draggable={false} />
           <span className="font-display text-[16px] font-semibold tracking-[-0.01em]">Answerify</span>
@@ -226,16 +227,36 @@ export const SettingsView: React.FC = () => {
                 >
                   {active && <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-ink" />}
                   <Icon size={18} weight={active ? 'fill' : 'regular'} className={active ? 'text-ink' : ''} />
-                  {label}
+                  {t(label)}
                   {id === 'updates' && updateInfo?.status === 'AVAILABLE' && (
-                    <span className="ml-auto rounded-full bg-ink px-1.5 text-[11px] font-semibold text-on-ink">yangi</span>
+                    <span className="ml-auto rounded-full bg-ink px-1.5 text-[11px] font-semibold text-on-ink">{t('badge_new')}</span>
                   )}
                 </button>
               </li>
             );
           })}
         </ul>
-        <p className="tabular mt-auto px-3 text-[12px] text-faint">Versiya {updateInfo?.currentVersion ?? '—'}</p>
+        <div className="mt-auto px-1">
+          <div role="radiogroup" aria-label={t('language')} className="flex rounded-full bg-sunken p-0.5">
+            {LANGUAGES.map((l) => (
+              <button
+                key={l.id}
+                type="button"
+                role="radio"
+                aria-checked={lang === l.id}
+                title={l.name}
+                lang={l.id}
+                onClick={() => setLang(l.id)}
+                className={`h-7 flex-1 rounded-full text-[12.5px] font-medium transition-colors ${
+                  lang === l.id ? 'bg-panel text-text shadow-[0_1px_2px_rgb(0_0_0/0.12)]' : 'text-muted hover:text-text'
+                }`}
+              >
+                {l.short}
+              </button>
+            ))}
+          </div>
+          <p className="tabular mt-3 px-2 text-[12px] text-faint">{t('version', { v: updateInfo?.currentVersion ?? '—' })}</p>
+        </div>
       </nav>
 
       {/* Page */}
@@ -247,26 +268,26 @@ export const SettingsView: React.FC = () => {
             {section === 'key' && (
               <div className="space-y-7">
                 <Group
-                  title="API kalit"
-                  description="Google AI Studio yoki Vertex AI (Google Cloud) kaliti. Kalit faqat shu kompyuterda, Windows himoyalangan xotirasida saqlanadi."
+                  title={t('key_title')}
+                  description={t('key_desc')}
                 >
                   {hasKey && (
                     <Row
-                      label="Saqlangan kalit"
+                      label={t('key_saved')}
                       description={<span className="tabular font-mono text-[12.5px]">{settings?.maskedApiKey}</span>}
                       control={
                         <>
                           <Button size="sm" onClick={() => void handleTest()} busy={isTesting}>
-                            Tekshirish
+                            {t('btn_test')}
                           </Button>
                           <Button size="sm" variant="danger" onClick={() => void handleClearKey()}>
-                            O'chirish
+                            {t('btn_delete')}
                           </Button>
                         </>
                       }
                     />
                   )}
-                  <Row label={hasKey ? 'Boshqa kalit bilan almashtirish' : 'Kalitni kiriting'} htmlFor="api-key">
+                  <Row label={t(hasKey ? 'key_replace' : 'key_enter')} htmlFor="api-key">
                     <form
                       className="flex gap-2"
                       onSubmit={(e) => {
@@ -280,7 +301,7 @@ export const SettingsView: React.FC = () => {
                           type={showKey ? 'text' : 'password'}
                           autoComplete="off"
                           spellCheck={false}
-                          placeholder="AIzaSy… yoki AQ.…"
+                          placeholder={t('key_placeholder')}
                           value={apiKeyInput}
                           onChange={(e) => {
                             setApiKeyInput(e.target.value);
@@ -293,21 +314,21 @@ export const SettingsView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setShowKey(!showKey)}
-                          aria-label={showKey ? 'Kalitni yashirish' : "Kalitni ko'rsatish"}
+                          aria-label={t(showKey ? 'key_hide' : 'key_show')}
                           className="absolute right-1 top-1/2 flex h-7 w-8 -translate-y-1/2 items-center justify-center rounded text-faint hover:text-text"
                         >
                           {showKey ? <EyeSlash size={16} /> : <Eye size={16} />}
                         </button>
                       </div>
                       <Button type="submit" variant="primary" disabled={!apiKeyInput.trim()} busy={isSavingKey}>
-                        Saqlash
+                        {t('btn_save')}
                       </Button>
                     </form>
                     {startHint && (
-                      <p className="mt-2 text-[12.5px] text-warn">Boshlash uchun avval API kalitni kiriting.</p>
+                      <p className="mt-2 text-[12.5px] text-warn">{t('key_start_hint')}</p>
                     )}
                     <p className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-muted">
-                      Kalit olish:
+                      {t('key_get')}
                       <LinkButton url="https://aistudio.google.com/apikey">Google AI Studio</LinkButton>
                       <LinkButton url="https://console.cloud.google.com/vertex-ai/studio/settings/api-keys">
                         Vertex AI (Google Cloud)
@@ -316,41 +337,42 @@ export const SettingsView: React.FC = () => {
                   </Row>
                 </Group>
 
-                {isTesting && <Notice tone="busy" title="Kalit tekshirilmoqda…" />}
+                {isTesting && <Notice tone="busy" title={t('key_testing')} />}
                 {!isTesting && testResult?.valid && (
-                  <Notice tone="ok" title="Kalit ishlayapti">
-                    {testResult.model} {testResult.latencyMs} ms da javob berdi.
+                  <Notice tone="ok" title={t('key_ok')}>
+                    {t('key_ok_body', { model: testResult.model ?? '', ms: testResult.latencyMs ?? 0 })}
                   </Notice>
                 )}
                 {!isTesting && testResult && !testResult.valid && (
-                  <Notice tone="err" title="Kalit ishlamadi">
+                  <Notice tone="err" title={t('key_fail')}>
                     {testResult.error}
                   </Notice>
                 )}
 
-                <Group title="Model" description="Javoblarni qaysi Gemini modeli tayyorlaydi.">
-                  <div role="radiogroup" aria-label="Model" className="divide-y divide-line">
+                <Group title={t('model_title')} description={t('model_desc')}>
+                  <div role="radiogroup" aria-label={t('model_title')} className="divide-y divide-line">
                     {SUPPORTED_MODELS.map((m) => (
                       <ModelOption
                         key={m.id}
                         selected={selectedModel === m.id}
                         onSelect={() => setSelectedModel(m.id)}
                         name={m.name}
-                        description={m.description}
+                        description={modelDescription(lang, m.id, m.description)}
                         recommended={m.id === DEFAULT_GEMINI_MODEL}
+                        recommendedLabel={t('model_recommended')}
                       />
                     ))}
                     <ModelOption
                       selected={selectedModel === 'custom'}
                       onSelect={() => setSelectedModel('custom')}
-                      name="Boshqa model"
-                      description="Model nomini o'zingiz yozing"
+                      name={t('model_custom')}
+                      description={t('model_custom_desc')}
                     >
                       {selectedModel === 'custom' && (
                         <input
                           autoFocus
                           spellCheck={false}
-                          placeholder="masalan: gemini-3.8-flash"
+                          placeholder={t('model_custom_ph')}
                           value={customModel}
                           onChange={(e) => setCustomModel(e.target.value)}
                           className="mt-2.5 h-9 w-full rounded-md border border-line bg-sunken px-3 font-mono text-[13px] placeholder:text-faint focus:border-ink focus:outline-none"
@@ -364,16 +386,16 @@ export const SettingsView: React.FC = () => {
 
             {section === 'screen' && (
               <div className="space-y-7">
-                <Group title="Ekranni kuzatish" description="Ulangan ekran yoki oyna qanchalik tez-tez tekshiriladi.">
+                <Group title={t('watch_title')} description={t('watch_desc')}>
                   <Row
-                    label="Avtomatik javob"
-                    description="Ekranda savol paydo bo'lsa, so'ramasdan javob beradi."
-                    control={<Switch checked={autoAnswerEnabled} onChange={setAutoAnswerEnabled} label="Avtomatik javob" />}
+                    label={t('auto_answer')}
+                    description={t('auto_answer_desc')}
+                    control={<Switch checked={autoAnswerEnabled} onChange={setAutoAnswerEnabled} label={t('auto_answer')} />}
                   />
                   <Row
-                    label="Tekshirish oralig'i"
-                    description="Ekran necha soniyada bir marta ko'rib chiqiladi."
-                    control={<Value>{formatSeconds(intervalSec)}</Value>}
+                    label={t('interval')}
+                    description={t('interval_desc')}
+                    control={<Value>{formatSeconds(intervalSec, t)}</Value>}
                   >
                     <input
                       type="range"
@@ -381,30 +403,30 @@ export const SettingsView: React.FC = () => {
                       max={600}
                       step={1}
                       value={intervalSec}
-                      aria-label="Tekshirish oralig'i"
+                      aria-label={t('interval')}
                       onChange={(e) => setIntervalSec(Number(e.target.value))}
                       className="mb-3 w-full"
                     />
-                    <Choices label="Tekshirish oralig'i" options={INTERVAL_PRESETS} value={intervalSec} onChange={setIntervalSec} />
+                    <Choices label={t('interval')} options={intervalPresets(t)} value={intervalSec} onChange={setIntervalSec} />
                   </Row>
                   <Row
-                    label="Boshlashdan oldin kutish"
-                    description="Ekran ulangandan keyin kerakli oynaga o'tib olishingiz uchun vaqt."
-                    control={<Value>{startDelaySec === 0 ? 'Darhol' : `${startDelaySec} s`}</Value>}
+                    label={t('delay')}
+                    description={t('delay_desc')}
+                    control={<Value>{startDelaySec === 0 ? t('delay_now') : `${startDelaySec} ${t('unit_s')}`}</Value>}
                   >
-                    <Choices label="Boshlashdan oldin kutish" options={DELAY_PRESETS} value={startDelaySec} onChange={setStartDelaySec} />
+                    <Choices label={t('delay')} options={delayPresets(t)} value={startDelaySec} onChange={setStartDelaySec} />
                   </Row>
                 </Group>
 
-                <Group title="Javob oynasi" description="Ekran ustida turadigan kichik oyna.">
-                  <Row label="Shaffoflik" control={<Value>{Math.round(opacity * 100)}%</Value>}>
+                <Group title={t('window_title')} description={t('window_desc')}>
+                  <Row label={t('opacity')} control={<Value>{Math.round(opacity * 100)}%</Value>}>
                     <input
                       type="range"
                       min={0.2}
                       max={1}
                       step={0.05}
                       value={opacity}
-                      aria-label="Shaffoflik"
+                      aria-label={t('opacity')}
                       onChange={(e) => {
                         const v = Number(e.target.value);
                         setOpacity(v);
@@ -414,13 +436,13 @@ export const SettingsView: React.FC = () => {
                     />
                   </Row>
                   <Row
-                    label="Boshqa oynalar ustida turish"
-                    description="Oyna har doim ko'rinib turadi, to'liq ekranli ilovalarda ham."
-                    control={<Switch checked={alwaysOnTop} onChange={setAlwaysOnTop} label="Boshqa oynalar ustida turish" />}
+                    label={t('on_top')}
+                    description={t('on_top_desc')}
+                    control={<Switch checked={alwaysOnTop} onChange={setAlwaysOnTop} label={t('on_top')} />}
                   />
                   <Row
-                    label="Ko'rsatish va yashirish"
-                    description="Istalgan joyda shu tugmalarni bosing."
+                    label={t('shortcut')}
+                    description={t('shortcut_desc')}
                     control={
                       <span className="flex items-center gap-1">
                         <Kbd>Ctrl</Kbd>
@@ -442,19 +464,19 @@ export const SettingsView: React.FC = () => {
           <div className="min-w-0 flex-1 text-[13px]">
             {saveError ? (
               <span className="flex items-center gap-2 text-err">
-                <Warning size={17} weight="fill" /> Saqlab bo'lmadi: {saveError}
+                <Warning size={17} weight="fill" /> {t('save_failed', { e: saveError })}
               </span>
             ) : hasKey ? (
               <span className="flex items-center gap-2 text-muted">
                 <CheckCircle size={17} weight="fill" className="text-ok" />
                 <span className="truncate">
-                  Tayyor. Model: <span className="text-text">{modelName}</span>
+                  {t('ready_model')} <span className="text-text">{modelName}</span>
                 </span>
               </span>
             ) : (
               <span className="flex items-center gap-2 text-muted">
                 <Warning size={17} weight="fill" className="text-warn" />
-                Boshlash uchun API kalit kerak
+                {t('need_key')}
               </span>
             )}
           </div>
@@ -462,11 +484,11 @@ export const SettingsView: React.FC = () => {
             aria-live="polite"
             className={`flex items-center gap-1 text-[12.5px] text-muted transition-opacity ${savedFlash ? 'opacity-100' : 'opacity-0'}`}
           >
-            <Check size={14} weight="bold" /> Saqlandi
+            <Check size={14} weight="bold" /> {t('saved')}
           </span>
           <Button variant="primary" size="lg" onClick={() => void handleStart()} busy={isStarting}>
             {!isStarting && <Play size={16} weight="fill" />}
-            Boshlash
+            {t('btn_start')}
           </Button>
         </footer>
       </div>
@@ -495,15 +517,16 @@ const ModelOption: React.FC<{
   name: string;
   description: string;
   recommended?: boolean;
+  recommendedLabel?: string;
   children?: React.ReactNode;
-}> = ({ selected, onSelect, name, description, recommended, children }) => (
+}> = ({ selected, onSelect, name, description, recommended, recommendedLabel, children }) => (
   <div className={`px-4 py-3 transition-colors ${selected ? 'bg-ink/[0.05]' : 'hover:bg-sunken/60'}`}>
     <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className="flex w-full items-center gap-3.5 text-left">
       <Bubble filled={selected} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[13.5px] font-medium text-text">
           {name}
-          {recommended && <span className="rounded-full bg-ok/10 px-2 text-[11.5px] font-medium text-ok">Tavsiya etiladi</span>}
+          {recommended && <span className="rounded-full bg-ok/10 px-2 text-[11.5px] font-medium text-ok">{recommendedLabel}</span>}
         </span>
         <span className="block text-[12.5px] text-muted">{description}</span>
       </span>
@@ -513,6 +536,7 @@ const ModelOption: React.FC<{
 );
 
 const UpdatesPanel: React.FC<{ info: UpdateInfo | null; onInfo: (i: UpdateInfo) => void }> = ({ info, onInfo }) => {
+  const { t } = useI18n();
   const [checking, setChecking] = useState(false);
   const status = info?.status ?? 'IDLE';
 
@@ -534,27 +558,27 @@ const UpdatesPanel: React.FC<{ info: UpdateInfo | null; onInfo: (i: UpdateInfo) 
           label={`Answerify ${info?.currentVersion ?? ''}`.trim()}
           description={
             status === 'AVAILABLE'
-              ? `Yangi versiya chiqdi: ${info?.latestVersion}`
+              ? t('upd_available', { v: info?.latestVersion ?? '' })
               : status === 'NOT_AVAILABLE'
-                ? "Sizda eng so'nggi versiya."
+                ? t('upd_latest')
                 : status === 'DOWNLOADING'
-                  ? `Yuklab olinmoqda: ${Math.round(info?.progressPercent ?? 0)}%`
+                  ? t('upd_downloading', { p: Math.round(info?.progressPercent ?? 0) })
                   : status === 'DOWNLOADED'
-                    ? "Yuklab olindi. O'rnatish uchun ilova qayta ishga tushadi."
-                    : 'Yangi versiya bor-yo\'qligini tekshiring.'
+                    ? t('upd_downloaded')
+                    : t('upd_idle')
           }
           control={
             status === 'AVAILABLE' ? (
               <Button variant="primary" size="sm" onClick={() => void window.electronAPI.downloadUpdate()}>
-                Yuklab olish
+                {t('btn_download')}
               </Button>
             ) : status === 'DOWNLOADED' ? (
               <Button variant="primary" size="sm" onClick={() => void window.electronAPI.installUpdate()}>
-                O'rnatish
+                {t('btn_install')}
               </Button>
             ) : (
               <Button size="sm" onClick={() => void check()} busy={checking || status === 'CHECKING'} disabled={status === 'DOWNLOADING'}>
-                Tekshirish
+                {t('btn_test')}
               </Button>
             )
           }
@@ -570,8 +594,8 @@ const UpdatesPanel: React.FC<{ info: UpdateInfo | null; onInfo: (i: UpdateInfo) 
         </Row>
       </Group>
       {status === 'ERROR' && (
-        <Notice tone="err" title="Yangilanishni tekshirib bo'lmadi">
-          {info?.errorMessage ?? "Internet aloqasini tekshirib, qayta urinib ko'ring."}
+        <Notice tone="err" title={t('upd_error')}>
+          {info?.errorMessage ?? t('upd_error_body')}
         </Notice>
       )}
     </div>

@@ -56,7 +56,7 @@ describe('AI Service Error Handling and Validation', () => {
     it('should reject empty or whitespace questions immediately', async () => {
       const res1 = await aiService.askQuestion({ question: '', includeScreenshot: false });
       expect(res1.success).toBe(false);
-      expect(res1.error?.message).toContain('empty');
+      expect(res1.error?.message).toBe("Savol bo'sh bo'lmasligi kerak."); // Uzbek when no language is set
 
       const res2 = await aiService.askQuestion({ question: '   ', includeScreenshot: false });
       expect(res2.success).toBe(false);
@@ -136,7 +136,7 @@ describe('Gemini API / Vertex AI key fallback', () => {
   const ok = { text: 'READY' } as never;
   const authErr = new Error('403 PERMISSION_DENIED: API key not valid');
 
-  function makeService(behavior: Record<'gemini' | 'vertex', () => unknown>) {
+  function makeService(behavior: Record<'gemini' | 'vertex', () => unknown>, language = 'uz') {
     const calls: string[] = [];
     const service = new (class extends AIService {
       protected createClient(_key: string, backend: 'gemini' | 'vertex') {
@@ -151,6 +151,7 @@ describe('Gemini API / Vertex AI key fallback', () => {
       }
     })({} as CredentialStorageService, {} as CaptureService, {
       getSettings: async () => ({ geminiModel: 'gemini-3.8-flash' }),
+      getCachedSettings: () => ({ language }),
     } as unknown as SettingsService);
     return { service, calls };
   }
@@ -170,10 +171,16 @@ describe('Gemini API / Vertex AI key fallback', () => {
   });
 
   it('reports invalid key when both backends reject it', async () => {
-    const { service } = makeService({ gemini: () => { throw authErr; }, vertex: () => { throw authErr; } });
+    const { service } = makeService({ gemini: () => { throw authErr; }, vertex: () => { throw authErr; } }, 'en');
     const res = await service.testApiKey('bad');
     expect(res.valid).toBe(false);
     expect(res.error).toContain('Invalid or unauthorized');
+  });
+
+  it('writes error messages in the interface language', async () => {
+    const reject = { gemini: () => { throw authErr; }, vertex: () => { throw authErr; } };
+    expect((await makeService(reject, 'ru').service.testApiKey('bad')).error).toContain('API-ключ неверный');
+    expect((await makeService(reject, 'uz').service.testApiKey('bad')).error).toContain("API kalit noto'g'ri");
   });
 
   it('tells the user to enable Vertex AI when the Cloud project has the API turned off', async () => {

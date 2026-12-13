@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, X } from '@phosphor-icons/react';
 import { Bubble } from './ui';
+import { useI18n } from '../i18n';
 
 interface AnswerCardProps {
   answer: string;
@@ -12,8 +13,10 @@ interface ChoiceLine {
   letter: string;
 }
 
-// "Javob: B" or "Savol 3 — Javob: B" (the short multiple-choice format the AI is asked to use)
-const CHOICE_LINE = /^(?:Savol\s+(.+?)\s*[—–-]\s*)?Javob:\s*([A-Za-zА-Яа-яЁё0-9])\)?\.?$/;
+// "Javob: B" / "Savol 3 — Javob: B": the short multiple-choice format the AI is asked to use,
+// in whichever interface language it was asked in (Uzbek, Russian or English)
+const CHOICE_LINE =
+  /^(?:(?:Savol|Вопрос|Question)\s+(.+?)\s*[—–-]\s*)?(?:Javob|Ответ|Answer):\s*([A-Za-zА-Яа-яЁё0-9])\)?\.?$/i;
 
 /** Every line is a multiple-choice answer → return them; otherwise null (show plain text). */
 export function parseChoiceAnswer(answer: string): ChoiceLine[] | null {
@@ -25,6 +28,7 @@ export function parseChoiceAnswer(answer: string): ChoiceLine[] | null {
 }
 
 export const AnswerCard: React.FC<AnswerCardProps> = ({ answer, onClear }) => {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const choices = parseChoiceAnswer(answer);
 
@@ -43,8 +47,8 @@ export const AnswerCard: React.FC<AnswerCardProps> = ({ answer, onClear }) => {
       <button
         type="button"
         onClick={() => void handleCopy()}
-        title="Nusxa olish"
-        aria-label="Javobdan nusxa olish"
+        title={t('ans_copy')}
+        aria-label={t('ans_copy_aria')}
         className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text"
       >
         {copied ? <Check size={15} weight="bold" className="text-ok" /> : <Copy size={15} />}
@@ -53,8 +57,8 @@ export const AnswerCard: React.FC<AnswerCardProps> = ({ answer, onClear }) => {
         <button
           type="button"
           onClick={onClear}
-          title="Yopish"
-          aria-label="Javobni yopish"
+          title={t('ov_close')}
+          aria-label={t('ans_close_aria')}
           className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text"
         >
           <X size={15} />
@@ -73,12 +77,12 @@ export const AnswerCard: React.FC<AnswerCardProps> = ({ answer, onClear }) => {
               <Bubble filled letter={c.letter} size={single ? 38 : 26} />
               {single ? (
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-medium text-text">Javob {c.letter}</span>
-                  {c.question && <span className="block truncate text-[12px] text-muted">Savol {c.question}</span>}
+                  <span className="block text-[15px] font-medium text-text">{t('ans_answer', { l: c.letter })}</span>
+                  {c.question && <span className="block truncate text-[12px] text-muted">{t('ans_question', { q: c.question })}</span>}
                 </span>
               ) : (
                 <span className="min-w-0 truncate text-[13px] text-text">
-                  {c.question ? `Savol ${c.question}` : `Javob ${c.letter}`}
+                  {c.question ? t('ans_question', { q: c.question }) : t('ans_answer', { l: c.letter })}
                 </span>
               )}
             </li>

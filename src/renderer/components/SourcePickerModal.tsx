@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CaptureSource } from '@shared/types';
 import { Monitor, AppWindow, ArrowClockwise, X, CircleNotch } from '@phosphor-icons/react';
 import { Button } from './ui';
+import { useI18n } from '../i18n';
 
 interface SourcePickerModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
   onClose,
   onSelectSource,
 }) => {
+  const { t } = useI18n();
   const [sources, setSources] = useState<CaptureSource[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
         setSelectedId(list[0].id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Manbalarni yuklab bo‘lmadi');
+      setError(err instanceof Error ? err.message : t('pk_load_error'));
     } finally {
       setLoading(false);
     }
@@ -64,7 +66,7 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
       void window.electronAPI.restoreOverlaySize();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ekranni ulashda xatolik yuz berdi');
+      setError(err instanceof Error ? err.message : t('pk_connect_error'));
     } finally {
       setIsSubmitting(false);
     }
@@ -76,25 +78,25 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
   };
 
   const tabs = [
-    { id: 'all' as const, label: 'Hammasi', count: sources.length },
-    { id: 'screens' as const, label: 'Ekranlar', count: sources.filter((x) => x.isScreen).length },
-    { id: 'windows' as const, label: 'Oynalar', count: sources.filter((x) => !x.isScreen).length },
+    { id: 'all' as const, label: t('pk_all'), count: sources.length },
+    { id: 'screens' as const, label: t('pk_screens'), count: sources.filter((x) => x.isScreen).length },
+    { id: 'windows' as const, label: t('pk_windows'), count: sources.filter((x) => !x.isScreen).length },
   ];
 
   return (
     <div className="app-no-drag fixed inset-0 z-50 flex flex-col bg-paper" role="dialog" aria-modal="true" aria-labelledby="picker-title">
       <div className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
         <div>
-          <h2 id="picker-title" className="font-display text-[18px] font-semibold">Qaysi ekranni ulaymiz?</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">Savollar shu ekran yoki oynadan o'qiladi.</p>
+          <h2 id="picker-title" className="font-display text-[18px] font-semibold">{t('pk_title')}</h2>
+          <p className="mt-0.5 text-[12.5px] text-muted">{t('pk_sub')}</p>
         </div>
         <div className="flex items-center">
           <button
             type="button"
             onClick={fetchSources}
             disabled={loading}
-            title="Ro'yxatni yangilash"
-            aria-label="Ro'yxatni yangilash"
+            title={t('pk_refresh')}
+            aria-label={t('pk_refresh')}
             className="flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text disabled:opacity-50"
           >
             <ArrowClockwise size={17} className={loading ? 'animate-spin' : ''} />
@@ -102,8 +104,8 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
           <button
             type="button"
             onClick={handleClose}
-            title="Yopish"
-            aria-label="Yopish"
+            title={t('ov_close')}
+            aria-label={t('ov_close')}
             className="flex h-8 w-8 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text"
           >
             <X size={18} />
@@ -134,10 +136,10 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
         {loading && sources.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-[13px] text-muted">
             <CircleNotch size={22} className="animate-spin text-ink" />
-            Ekranlar va oynalar qidirilmoqda…
+            {t('pk_loading')}
           </div>
         ) : filteredSources.length === 0 ? (
-          <p className="py-16 text-center text-[13px] text-muted">Bu yerda hech narsa topilmadi. Ro'yxatni yangilab ko'ring.</p>
+          <p className="py-16 text-center text-[13px] text-muted">{t('pk_empty')}</p>
         ) : (
           <div className="grid grid-cols-3 gap-3">
             {filteredSources.map((source) => {
@@ -175,13 +177,13 @@ export const SourcePickerModal: React.FC<SourcePickerModalProps> = ({
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-        <p className="text-[12px] text-faint">Ikki marta bossangiz, darhol ulanadi.</p>
+        <p className="text-[12px] text-faint">{t('pk_hint')}</p>
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={handleClose}>
-            Bekor qilish
+            {t('ov_cancel')}
           </Button>
           <Button variant="primary" onClick={() => void handleConfirm()} disabled={!selectedId} busy={isSubmitting}>
-            Ulash
+            {t('pk_connect')}
           </Button>
         </div>
       </div>

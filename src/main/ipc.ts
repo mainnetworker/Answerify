@@ -5,7 +5,8 @@
 
 import { BrowserWindow, ipcMain, IpcMainInvokeEvent } from 'electron';
 import { IPC_CHANNELS } from '@shared/constants';
-import { AskQuestionPayload, MouseMoveOptions, PartialAppSettings } from '@shared/types';
+import { AppSettings, AskQuestionPayload, MouseMoveOptions, PartialAppSettings } from '@shared/types';
+import { isLang, translate } from '@shared/i18n';
 import { SecurityManager } from './security';
 import { WindowManager } from './windows';
 import { CaptureService } from './services/capture-service';
@@ -26,7 +27,8 @@ export function registerIpcHandlers(
   settingsService: SettingsService,
   aiService: AIService,
   updaterService: UpdaterService,
-  mouseControlService: MouseControlService
+  mouseControlService: MouseControlService,
+  onSettingsUpdated?: (settings: AppSettings) => void
 ): () => void {
   // Helper to wrap handlers with sender validation
   const handleSecure = <TArgs extends unknown[], TResult>(
@@ -64,10 +66,19 @@ export function registerIpcHandlers(
     if (!partial || typeof partial !== 'object') {
       throw new Error('Invalid settings payload');
     }
+    if (partial.language !== undefined && !isLang(partial.language)) {
+      throw new Error('Invalid language');
+    }
     if (typeof partial.captureIntervalSec === 'number') {
       captureService.setIntervalSec(partial.captureIntervalSec);
     }
-    return settingsService.updateSettings(partial);
+    const updated = await settingsService.updateSettings(partial);
+    // Every window (settings, overlay) re-renders in the new language without a restart
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed()) win.webContents.send(IPC_CHANNELS.SETTINGS_CHANGED_EVENT, updated);
+    }
+    onSettingsUpdated?.(updated);
+    return updated;
   });
 
   handleSecure(IPC_CHANNELS.SETTINGS_SAVE_API_KEY, async (_event, apiKey: string) => {
@@ -170,7 +181,7 @@ export function registerIpcHandlers(
       if (win && !win.isDestroyed()) {
         win.webContents.send(IPC_CHANNELS.AI_AUTO_SCAN_STATUS_EVENT, {
           scanning: true,
-          statusText: 'Ekranda savol qidirilmoqda...',
+          statusText: translate(settings.language, 'scan_searching'),
           timestamp: Date.now(),
         });
       }
@@ -188,7 +199,7 @@ export function registerIpcHandlers(
             });
             win.webContents.send(IPC_CHANNELS.AI_AUTO_SCAN_STATUS_EVENT, {
               scanning: false,
-              statusText: 'Savol aniqlandi va javob berildi!',
+              statusText: translate(settings.language, 'scan_answered'),
               timestamp: Date.now(),
             });
           }
@@ -196,7 +207,10 @@ export function registerIpcHandlers(
           if (win && !win.isDestroyed()) {
             win.webContents.send(IPC_CHANNELS.AI_AUTO_SCAN_STATUS_EVENT, {
               scanning: false,
-              statusText: result.error ? `Xatolik: ${result.error}` : 'Savol aniqlanmadi',
+              statusText: result.error
+                ? translate(settings.language, 'scan_error', { e: result.error })
+                : translate(settings.language, 'scan_none'),
+              isError: Boolean(result.error),
               timestamp: Date.now(),
             });
           }
@@ -206,7 +220,8 @@ export function registerIpcHandlers(
         if (win && !win.isDestroyed()) {
           win.webContents.send(IPC_CHANNELS.AI_AUTO_SCAN_STATUS_EVENT, {
             scanning: false,
-            statusText: `Xatolik: ${err instanceof Error ? err.message : String(err)}`,
+            statusText: translate(settings.language, 'scan_error', { e: err instanceof Error ? err.message : String(err) }),
+            isError: true,
             timestamp: Date.now(),
           });
         }

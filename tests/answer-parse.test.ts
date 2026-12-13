@@ -14,6 +14,12 @@ describe('parseChoiceAnswer', () => {
     ]);
   });
 
+  it('reads the Russian and English formats', () => {
+    expect(parseChoiceAnswer('Вопрос 4 — Ответ: C')).toEqual([{ question: '4', letter: 'C' }]);
+    expect(parseChoiceAnswer('Question 12 — Answer: d')).toEqual([{ question: '12', letter: 'D' }]);
+    expect(parseChoiceAnswer('Answer: A')).toEqual([{ question: undefined, letter: 'A' }]);
+  });
+
   it('falls back to plain text for anything else', () => {
     expect(parseChoiceAnswer('Fotosintez — bu jarayon.')).toBeNull();
     expect(parseChoiceAnswer('Javob: B\nChunki ...')).toBeNull();

@@ -2,7 +2,7 @@
  * Dev-only stand-in for the Electron bridge, so the renderer can be viewed in a plain
  * browser (`npm run dev:renderer`). Never bundled: main.tsx imports it only when
  * import.meta.env.DEV is set and window.electronAPI is missing.
- * URL options: ?key=0 (no saved key), ?answer=mc|multi|text|error, ?capture=1
+ * URL options: ?key=0 (no saved key), ?answer=mc|multi|text|error, ?capture=1, ?lang=uz|ru|en
  */
 import type { AppSettings, ElectronAPI } from '@shared/types';
 import { DEFAULT_SETTINGS } from '@shared/constants';
@@ -14,20 +14,31 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let settings: AppSettings = {
   ...DEFAULT_SETTINGS,
   hasStoredApiKey: q.get('key') !== '0',
+  language: (['uz', 'ru', 'en'].includes(q.get('lang') ?? '') ? q.get('lang') : 'uz') as AppSettings['language'],
   maskedApiKey: '••••••••••••Xk3Q',
 };
 
+const words = { uz: ['Savol', 'Javob'], ru: ['Вопрос', 'Ответ'], en: ['Question', 'Answer'] }[settings.language];
 const answers: Record<string, string> = {
-  mc: 'Savol 3 — Javob: B',
-  multi: 'Savol 1 — Javob: B\nSavol 2 — Javob: D\nSavol 3 — Javob: A',
+  mc: `${words[0]} 3 — ${words[1]}: B`,
+  multi: [1, 2, 3].map((n, i) => `${words[0]} ${n} — ${words[1]}: ${'BDA'[i]}`).join('\n'),
   text: "Fotosintez — o'simliklar quyosh nuri yordamida karbonat angidrid va suvdan glyukoza hosil qilib, kislorod ajratadigan jarayon.",
 };
 
 const capturing = q.get('capture') === '1';
+const settingsListeners = new Set<(s: AppSettings) => void>();
 
 const api: Partial<ElectronAPI> = {
   getSettings: async () => settings,
-  updateSettings: async (p) => (settings = { ...settings, ...p }),
+  updateSettings: async (p) => {
+    settings = { ...settings, ...p };
+    settingsListeners.forEach((cb) => cb(settings));
+    return settings;
+  },
+  onSettingsChanged: (cb) => {
+    settingsListeners.add(cb);
+    return () => settingsListeners.delete(cb);
+  },
   saveApiKey: async () => {
     settings = { ...settings, hasStoredApiKey: true };
     return true;

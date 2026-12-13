@@ -20,6 +20,7 @@ import {
   TestApiKeyResult,
 } from '@shared/types';
 import { DEFAULT_GEMINI_MODEL } from '@shared/constants';
+import { Lang, translate } from '@shared/i18n';
 import { CredentialStorageService } from './credential-storage';
 import { CaptureService } from './capture-service';
 import { SettingsService } from './settings-service';
@@ -50,19 +51,19 @@ export function getThinkingConfig(model: string): ThinkingConfig | undefined {
 const MAX_OUTPUT_TOKENS = 2048;
 
 /** Explains why a response carried no text (safety block, token limit, etc.). */
-function describeEmptyResponse(response: GenerateContentResponse): string {
+function describeEmptyResponse(response: GenerateContentResponse, lang: Lang): string {
   const blockReason = response.promptFeedback?.blockReason;
   if (blockReason) {
-    return `Gemini so'rovni blokladi (${blockReason}).`;
+    return translate(lang, 'empty_blocked', { r: blockReason });
   }
   const finishReason = response.candidates?.[0]?.finishReason;
   if (finishReason === 'MAX_TOKENS') {
-    return "Gemini javobi token limitiga yetib, bo'sh qaytdi. Boshqa modelni tanlab ko'ring.";
+    return translate(lang, 'empty_max_tokens');
   }
   if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT') {
-    return `Gemini xavfsizlik filtri javobni to'xtatdi (${finishReason}).`;
+    return translate(lang, 'empty_safety', { r: finishReason });
   }
-  return `Gemini bo'sh javob qaytardi${finishReason ? ` (${finishReason})` : ''}.`;
+  return translate(lang, 'empty_generic', { r: finishReason ? ` (${finishReason})` : '' });
 }
 
 /** True when Vertex AI rejected the call because the Cloud project lacks the API or billing. */
@@ -90,6 +91,11 @@ export class AIService {
     this.credentialStorage = credentialStorage;
     this.captureService = captureService;
     this.settingsService = settingsService;
+  }
+
+  /** Interface language for user-facing messages and the short-answer wording. */
+  private lang(): Lang {
+    return this.settingsService.getCachedSettings?.().language ?? 'uz';
   }
 
   /** Which backend each API key works with, learned on first successful call. */
@@ -135,7 +141,7 @@ export class AIService {
     if (!key || key.trim().length === 0) {
       return {
         valid: false,
-        error: 'No API key provided. Please enter a valid Gemini API key.',
+        error: translate(this.lang(), 'err_no_key'),
       };
     }
 
@@ -192,7 +198,7 @@ export class AIService {
         success: false,
         error: {
           code: 'UNKNOWN',
-          message: 'Question cannot be empty',
+          message: translate(this.lang(), 'err_empty_question'),
           retryable: false,
         },
       };
@@ -213,7 +219,7 @@ export class AIService {
         success: false,
         error: {
           code: 'API_KEY_INVALID',
-          message: 'No Google Gemini API key configured. Please open Settings and enter your key.',
+          message: translate(this.lang(), 'err_no_key'),
           retryable: false,
         },
       };
@@ -271,12 +277,13 @@ export class AIService {
           success: false,
           error: {
             code: 'REQUEST_CANCELLED',
-            message: 'Request was cancelled by user',
+            message: translate(this.lang(), 'err_cancelled'),
             retryable: true,
           },
         };
       }
 
+      const { q, a } = this.answerWords();
       const systemInstruction =
         'You are Answerify, an ultra-concise, precision-focused Windows AI desktop assistant.\n' +
         'CRITICAL RULES:\n' +
@@ -286,9 +293,9 @@ export class AIService {
         '4. Screen Context: When an image is provided, pinpoint the exact answer, button, line of code, error, or data immediately without describing the whole window.\n' +
         '5. Small Screen Format: Optimize output for a compact floating desktop overlay.\n' +
         '6. Multiple-Choice Questions: If the question (typed or visible in the image) has answer options labeled with letters or numbers (A/B/C/D, 1/2/3/4, etc.), ' +
-        'reply with ONLY one line in exactly this format: "Javob: <letter>" (e.g. "Javob: B"). ' +
-        'Do not add the option text, explanation, reasoning or any other words. If several options are correct, list the letters separated by commas (e.g. "Javob: A, C"). ' +
-        'If the question has a visible number or ID (e.g. "Savol 3", "5.", "#1024", "Q12"), prefix it exactly as shown: "Savol <ID> — Javob: <letter>" (e.g. "Savol 3 — Javob: B"). ' +
+        `reply with ONLY one line in exactly this format: "${a}: <letter>" (e.g. "${a}: B"). ` +
+        `Do not add the option text, explanation, reasoning or any other words. If several options are correct, list the letters separated by commas (e.g. "${a}: A, C"). ` +
+        `If the question has a visible number or ID (e.g. "3", "5.", "#1024", "Q12"), prefix it: "${q} <ID> — ${a}: <letter>" (e.g. "${q} 3 — ${a}: B"). ` +
         'Only give an explanation if the user explicitly asks why.';
 
       const response = await this.generate(apiKey, {
@@ -306,7 +313,7 @@ export class AIService {
           success: false,
           error: {
             code: 'REQUEST_CANCELLED',
-            message: 'Request was cancelled by user',
+            message: translate(this.lang(), 'err_cancelled'),
             retryable: true,
           },
         };
@@ -315,7 +322,7 @@ export class AIService {
       const durationMs = Date.now() - startTime;
       const answer = response.text?.trim();
       if (!answer) {
-        const reason = describeEmptyResponse(response);
+        const reason = describeEmptyResponse(response, this.lang());
         logger.warn(`Empty answer from ${model}: ${reason}`);
         return {
           success: false,
@@ -340,7 +347,7 @@ export class AIService {
           success: false,
           error: {
             code: 'REQUEST_CANCELLED',
-            message: 'Request was cancelled',
+            message: translate(this.lang(), 'err_cancelled'),
             retryable: true,
           },
         };
@@ -361,6 +368,12 @@ export class AIService {
         this.activeAbortController = null;
       }
     }
+  }
+
+  /** The words used in short answers, e.g. "Savol 3 — Javob: B" / "Question 3 — Answer: B". */
+  private answerWords(): { q: string; a: string } {
+    const lang = this.lang();
+    return { q: translate(lang, 'fmt_question'), a: translate(lang, 'fmt_answer') };
   }
 
   /**
@@ -420,6 +433,7 @@ export class AIService {
     try {
       const cleanBase64 = base64Image.replace(/^data:image\/[a-z]+;base64,/, '');
 
+      const { q, a } = this.answerWords();
       const systemInstruction =
         'You are Answerify Auto-Question Solver, an ultra-fast, precision-oriented AI exam and problem solver for Windows.\n' +
         'TASK:\n' +
@@ -430,11 +444,11 @@ export class AIService {
         'NO_QUESTION_DETECTED\n\n' +
         '2. If an active question, test problem, or question prompt IS visible on the screen:\n' +
         'Solve it carefully, then output ONLY the answer:\n' +
-        '- Multiple-choice (options labeled A/B/C/D, 1/2/3/4, etc.): exactly one line "Javob: <letter>" (e.g. "Javob: B"); ' +
-        'several correct options → "Javob: A, C".\n' +
-        '- Any other question: "Javob: " followed by the shortest correct answer (a value, word, phrase or code only).\n' +
-        '- Question number / ID: if the question shows a number or ID (e.g. "Savol 3", "5.", "#1024", "Q12"), prefix the line with it exactly as shown: ' +
-        '"Savol <ID> — Javob: <answer>" (e.g. "Savol 3 — Javob: B"). If several questions are visible, output one such line per question.\n\n' +
+        `- Multiple-choice (options labeled A/B/C/D, 1/2/3/4, etc.): exactly one line "${a}: <letter>" (e.g. "${a}: B"); ` +
+        `several correct options → "${a}: A, C".\n` +
+        `- Any other question: "${a}: " followed by the shortest correct answer (a value, word, phrase or code only).\n` +
+        `- Question number / ID: if the question shows a number or ID (e.g. "3", "5.", "#1024", "Q12"), prefix the line with it: ` +
+        `"${q} <ID> — ${a}: <answer>" (e.g. "${q} 3 — ${a}: B"). If several questions are visible, output one such line per question.\n\n` +
         'IMPORTANT GUIDELINES:\n' +
         '- Never restate the question, never repeat the option text, never explain.\n' +
         '- No emojis, no Markdown, no greeting or filler text.';
@@ -468,7 +482,7 @@ export class AIService {
 
       if (!text) {
         // Not the same as "no question": surface why the model returned nothing
-        const reason = describeEmptyResponse(response);
+        const reason = describeEmptyResponse(response, this.lang());
         logger.warn(`Auto-scan: empty response from ${model}: ${reason}`);
         return { detected: false, durationMs, modelUsed: model, error: reason };
       }
@@ -615,14 +629,13 @@ export class AIService {
   categorizeError(err: unknown): AIErrorDetails {
     const rawMessage = err instanceof Error ? err.message : String(err);
     const lower = rawMessage.toLowerCase();
+    const lang = this.lang();
 
     // 0. Vertex AI key is valid but the Cloud project is not set up for it
     if (isVertexSetupError(err)) {
       return {
         code: 'API_KEY_INVALID',
-        message:
-          "Vertex AI kaliti qabul qilindi, lekin Google Cloud loyihasida Vertex AI API yoqilmagan yoki billing ulanmagan. " +
-          'Yoqing: console.cloud.google.com/apis/library/aiplatform.googleapis.com, bir necha daqiqa kuting va qayta sinang.',
+        message: translate(lang, 'err_vertex_setup'),
         details: rawMessage,
         retryable: false,
       };
@@ -639,8 +652,8 @@ export class AIService {
     ) {
       return {
         code: 'API_KEY_INVALID',
-        message: 'Invalid or unauthorized Gemini API key. Please check your key in Settings.',
-        details: 'The Google Gemini API rejected the credential as invalid or unauthorized.',
+        message: translate(lang, 'err_key_invalid'),
+        details: translate(lang, 'err_key_invalid_details'),
         retryable: false,
       };
     }
@@ -654,8 +667,8 @@ export class AIService {
     ) {
       return {
         code: 'QUOTA_EXHAUSTED',
-        message: 'Gemini API quota or rate limit exceeded.',
-        details: 'You have reached the rate limit or free tier quota for this Gemini model. Please wait a minute before retrying.',
+        message: translate(lang, 'err_quota'),
+        details: translate(lang, 'err_quota_details'),
         retryable: true,
       };
     }
@@ -671,8 +684,8 @@ export class AIService {
     ) {
       return {
         code: 'NETWORK_ERROR',
-        message: 'Network connection error while contacting Gemini API.',
-        details: 'Could not establish connection to Google servers. Check your internet connection.',
+        message: translate(lang, 'err_network'),
+        details: translate(lang, 'err_network_details'),
         retryable: true,
       };
     }
@@ -687,8 +700,8 @@ export class AIService {
     ) {
       return {
         code: 'MODEL_NOT_FOUND',
-        message: 'Configured Gemini model not found or unavailable for your API key.',
-        details: `Select a standard model such as "${DEFAULT_GEMINI_MODEL}" in Settings.`,
+        message: translate(lang, 'err_model'),
+        details: translate(lang, 'err_model_details', { model: DEFAULT_GEMINI_MODEL }),
         retryable: false,
       };
     }
@@ -696,7 +709,7 @@ export class AIService {
     // 5. Generic/unknown fallback
     return {
       code: 'UNKNOWN',
-      message: 'Failed to generate answer from Gemini.',
+      message: translate(lang, 'err_unknown'),
       details: rawMessage,
       retryable: true,
     };

@@ -7,6 +7,7 @@ import {
 } from '@shared/types';
 import { AnswerCard } from './AnswerCard';
 import { SourcePickerModal } from './SourcePickerModal';
+import { useI18n } from '../i18n';
 import {
   PaperPlaneRight,
   Camera,
@@ -25,6 +26,7 @@ import {
 } from '@phosphor-icons/react';
 
 export const FloatingOverlay: React.FC = () => {
+  const { t } = useI18n();
   const [captureState, setCaptureState] = useState<CaptureStateInfo>({
     status: 'IDLE',
     selectedSourceId: null,
@@ -93,11 +95,11 @@ export const FloatingOverlay: React.FC = () => {
   const isCapturing = captureState.status === 'CAPTURING';
   const isPaused = captureState.status === 'PAUSED';
   const screenOn = includeScreenshot && (captureState.hasFrame || captureState.status === 'CAPTURING');
-  const isScanError = !!scanStatus?.statusText?.startsWith('Xatolik');
+  const isScanError = !!scanStatus?.isError;
   const autoAnswerOff = (isCapturing || isPaused) && settings?.autoAnswerEnabled === false;
   const statusLine: { text: string; tone: 'info' | 'error' | 'warn'; spinning: boolean } | null =
     autoAnswerOff
-      ? { text: "Avto-javob o'chiq — Sozlamalarda yoqing yoki savol yozing", tone: 'warn', spinning: false }
+      ? { text: t('ov_auto_off'), tone: 'warn', spinning: false }
       : (isCapturing || isPaused) && scanStatus?.statusText
       ? {
           text: scanStatus.statusText,
@@ -167,7 +169,7 @@ export const FloatingOverlay: React.FC = () => {
         success: false,
         error: {
           code: 'UNKNOWN',
-          message: err instanceof Error ? err.message : 'Bog‘lanishda xatolik',
+          message: err instanceof Error ? err.message : t('ov_conn_error'),
           retryable: true,
         },
       });
@@ -226,18 +228,18 @@ export const FloatingOverlay: React.FC = () => {
               className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-ink transition-colors hover:bg-ink/10"
             >
               <Monitor size={16} weight="duotone" />
-              Ekranni ulash
+              {t('ov_connect')}
             </button>
           ) : (
             <div className="flex h-7 min-w-0 items-center gap-0.5 rounded-md bg-sunken pl-2 pr-0.5">
               <Monitor size={14} weight="fill" className={`flex-shrink-0 ${isPaused ? 'text-warn' : 'text-ink'}`} />
               <span className="ml-1 min-w-0 truncate text-[12px] text-muted" title={captureState.selectedSourceName ?? undefined}>
-                {isPaused ? 'Pauza' : captureState.selectedSourceName || 'Ekran'}
+                {isPaused ? t('ov_paused') : captureState.selectedSourceName || t('ov_screen')}
               </span>
-              <IconButton onClick={handleToggleCapture} label={isPaused ? 'Davom ettirish' : 'Pauza'}>
+              <IconButton onClick={handleToggleCapture} label={t(isPaused ? 'ov_resume' : 'ov_pause')}>
                 {isPaused ? <Play size={13} weight="fill" /> : <Pause size={13} weight="fill" />}
               </IconButton>
-              <IconButton onClick={handleStopCapture} label="Ekranni uzish" danger>
+              <IconButton onClick={handleStopCapture} label={t('ov_disconnect')} danger>
                 <Stop size={13} weight="fill" />
               </IconButton>
             </div>
@@ -245,10 +247,10 @@ export const FloatingOverlay: React.FC = () => {
         </div>
 
         <div className="app-no-drag flex flex-shrink-0 items-center">
-          <IconButton onClick={() => window.electronAPI.openSettingsWindow()} label="Sozlamalar">
+          <IconButton onClick={() => window.electronAPI.openSettingsWindow()} label={t('ov_settings')}>
             <GearSix size={16} />
           </IconButton>
-          <IconButton onClick={() => window.electronAPI.hideOverlay()} label="Yashirish (Ctrl+Shift+Space)">
+          <IconButton onClick={() => window.electronAPI.hideOverlay()} label={t('ov_hide')}>
             <Minus size={16} />
           </IconButton>
         </div>
@@ -279,7 +281,7 @@ export const FloatingOverlay: React.FC = () => {
               <p className="font-medium">{answerResult.error.message}</p>
               {answerResult.error.details && <p className="mt-0.5 break-words text-text/70">{answerResult.error.details}</p>}
             </div>
-            <IconButton onClick={() => setAnswerResult(null)} label="Yopish">
+            <IconButton onClick={() => setAnswerResult(null)} label={t('ov_close')}>
               <X size={14} />
             </IconButton>
           </div>
@@ -292,13 +294,13 @@ export const FloatingOverlay: React.FC = () => {
         {isLoading && (
           <div role="status" className="flex items-center gap-2 rounded-lg bg-sunken py-1.5 pl-2.5 pr-1.5 text-[12.5px] text-muted">
             <CircleNotch size={15} className="animate-spin text-ink" />
-            <span className="flex-1">Javob tayyorlanmoqda…</span>
+            <span className="flex-1">{t('ov_thinking')}</span>
             <button
               type="button"
               onClick={handleCancel}
               className="h-6 rounded px-2 text-[12px] font-medium text-text transition-colors hover:bg-panel"
             >
-              Bekor qilish
+              {t('ov_cancel')}
             </button>
           </div>
         )}
@@ -309,8 +311,8 @@ export const FloatingOverlay: React.FC = () => {
             <input
               ref={inputRef}
               type="text"
-              aria-label="Savol"
-              placeholder={screenOn ? 'Ekran haqida savol bering…' : 'Savol yozing…'}
+              aria-label={t('ov_question')}
+              placeholder={t(screenOn ? 'ov_ph_screen' : 'ov_ph_plain')}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={handleKeyDown}
@@ -327,10 +329,8 @@ export const FloatingOverlay: React.FC = () => {
               }}
               label={
                 !captureState.hasFrame && !isCapturing
-                  ? 'Ekranni ulash'
-                  : includeScreenshot
-                    ? 'Ekran savolga qo‘shiladi (o‘chirish uchun bosing)'
-                    : 'Ekran savolga qo‘shilmaydi (yoqish uchun bosing)'
+                  ? t('ov_connect')
+                  : t(includeScreenshot ? 'ov_cam_on' : 'ov_cam_off')
               }
               active={screenOn}
             >
@@ -340,8 +340,8 @@ export const FloatingOverlay: React.FC = () => {
               type="button"
               onClick={handleAsk}
               disabled={!question.trim() || isLoading}
-              title="Yuborish (Enter)"
-              aria-label="Yuborish"
+              title={t('ov_send_title')}
+              aria-label={t('ov_send')}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-ink text-on-ink transition-colors hover:bg-ink-hover disabled:bg-transparent disabled:text-faint"
             >
               <PaperPlaneRight size={15} weight="fill" />

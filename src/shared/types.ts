@@ -1,3 +1,4 @@
+import type { Lang } from './i18n';
 /**
  * Shared Type Definitions for Answerify
  * Enforces strong contracts across Main, Preload, and Renderer
@@ -37,6 +38,7 @@ export interface AppSettings {
   overlayHeight: number;
   captureStartDelaySec: number;
   autoAnswerEnabled: boolean;
+  language: Lang;
 }
 
 export type PartialAppSettings = Partial<Omit<AppSettings, 'hasStoredApiKey' | 'maskedApiKey'>>;
@@ -51,6 +53,7 @@ export interface AutoAnswerPayload {
 export interface AutoScanStatus {
   scanning: boolean;
   statusText?: string;
+  isError?: boolean;
   timestamp: number;
 }
 
@@ -191,6 +194,7 @@ export interface ElectronAPI {
   cancelQuestion: () => Promise<boolean>;
   onAutoAnswer: (callback: (payload: AutoAnswerPayload) => void) => () => void;
   onAutoScanStatus: (callback: (status: AutoScanStatus) => void) => () => void;
+  onSettingsChanged: (callback: (settings: AppSettings) => void) => () => void;
 
   // Window Controls & Dynamic Sizing
   setOverlayOpacity: (opacity: number) => Promise<boolean>;

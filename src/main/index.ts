@@ -6,6 +6,7 @@
 import { app, BrowserWindow, dialog, globalShortcut, Menu, nativeImage, NativeImage, Tray } from 'electron';
 import path from 'path';
 import { GLOBAL_SHORTCUT_TOGGLE } from '@shared/constants';
+import { langFromLocale, translate, TKey } from '@shared/i18n';
 import { SecurityManager } from './security';
 import { WindowManager } from './windows';
 import { CredentialStorageService } from './services/credential-storage';
@@ -70,23 +71,26 @@ function updateTrayMenu(): void {
   const captureState = captureService.getState();
   const isCapturing = captureState.status === 'CAPTURING';
   const isPaused = captureState.status === 'PAUSED';
+  const lang = settingsService.getCachedSettings().language;
+  const t = (key: TKey) => translate(lang, key);
 
+  tray.setToolTip(t('tray_tooltip'));
   const contextMenu = Menu.buildFromTemplate([
     {
-      label: 'Answerify Desktop Assistant',
+      label: 'Answerify',
       enabled: false,
     },
     {
-      label: `Capture: ${captureState.status}`,
+      label: t(isCapturing ? 'tray_cap_on' : isPaused ? 'tray_cap_paused' : 'tray_cap_off'),
       enabled: false,
     },
     { type: 'separator' },
     {
-      label: 'Toggle Overlay (Ctrl+Shift+Space)',
+      label: t('tray_toggle'),
       click: () => windowManager.toggleOverlay(),
     },
     {
-      label: isPaused ? 'Resume Capture' : 'Pause Capture',
+      label: t(isPaused ? 'tray_resume' : 'tray_pause'),
       enabled: isCapturing || isPaused,
       click: () => {
         if (isPaused) {
@@ -97,18 +101,18 @@ function updateTrayMenu(): void {
       },
     },
     {
-      label: 'Stop Screen Capture',
+      label: t('tray_stop'),
       enabled: isCapturing || isPaused,
       click: () => captureService.stopCapture(),
     },
     { type: 'separator' },
     {
-      label: 'Settings...',
+      label: t('tray_settings'),
       click: () => windowManager.createSettingsWindow(),
     },
     { type: 'separator' },
     {
-      label: 'Quit Answerify',
+      label: t('tray_quit'),
       click: () => {
         app.quit();
       },
@@ -126,7 +130,7 @@ async function initializeApp(): Promise<void> {
   securityManager = new SecurityManager(isDev);
   windowManager = new WindowManager(preloadPath, rendererUrl, isDev, securityManager, appIconPath);
   credentialStorage = new CredentialStorageService(userDataDir, undefined, false, __EMBEDDED_GEMINI_KEY__);
-  settingsService = new SettingsService(userDataDir, credentialStorage);
+  settingsService = new SettingsService(userDataDir, credentialStorage, langFromLocale(app.getLocale()));
   captureService = new CaptureService();
   aiService = new AIService(credentialStorage, captureService, settingsService);
   updaterService = new UpdaterService();
@@ -147,14 +151,14 @@ async function initializeApp(): Promise<void> {
     settingsService,
     aiService,
     updaterService,
-    mouseControlService
+    mouseControlService,
+    () => updateTrayMenu() // the tray menu follows the interface language
   );
 
   // Setup System Tray
   try {
     const icon = createDefaultTrayIcon();
     tray = new Tray(icon);
-    tray.setToolTip('Answerify — Windows AI Assistant');
     updateTrayMenu();
 
     tray.on('double-click', () => {
@@ -218,7 +222,7 @@ app.whenReady().then(async () => {
     logger.error('Fatal error during startup:', err);
     dialog.showErrorBox(
       'Answerify',
-      `Ilovani ishga tushirib bo'lmadi:\n${err instanceof Error ? err.message : String(err)}\n\nLog: ${getLogFilePath() ?? '-'}`
+      `${translate(settingsService?.getCachedSettings().language ?? langFromLocale(app.getLocale()), 'fatal_start')}\n${err instanceof Error ? err.message : String(err)}\n\nLog: ${getLogFilePath() ?? '-'}`
     );
     app.quit();
     return;

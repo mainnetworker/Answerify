@@ -107,6 +107,16 @@ const api: ElectronAPI = {
       ipcRenderer.removeListener(IPC_CHANNELS.AI_AUTO_ANSWER_EVENT, handler);
     };
   },
+  onSettingsChanged: (callback) => {
+    const handler = (_event: IpcRendererEvent, settings: AppSettings) => {
+      callback(settings);
+    };
+    ipcRenderer.on(IPC_CHANNELS.SETTINGS_CHANGED_EVENT, handler);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.SETTINGS_CHANGED_EVENT, handler);
+    };
+  },
+
   onAutoScanStatus: (callback: (status: AutoScanStatus) => void): (() => void) => {
     const handler = (_event: IpcRendererEvent, status: AutoScanStatus) => {
       callback(status);

@@ -25,6 +25,25 @@ describe('Settings & Credential Storage Services', () => {
     }
   });
 
+  describe('Interface language', () => {
+    it('uses the Windows language on a fresh install', async () => {
+      const fresh = new SettingsService(tempDir, credentialStorage, 'ru');
+      expect((await fresh.getSettings()).language).toBe('ru');
+    });
+
+    it('keeps Uzbek for existing users whose settings predate the language option', async () => {
+      fs.writeFileSync(path.join(tempDir, 'settings.json'), JSON.stringify({ captureIntervalSec: 5 }));
+      const existing = new SettingsService(tempDir, credentialStorage, 'en');
+      expect((await existing.getSettings()).language).toBe('uz');
+    });
+
+    it('remembers the chosen language', async () => {
+      await settingsService.updateSettings({ language: 'en' });
+      const reloaded = new SettingsService(tempDir, credentialStorage, 'ru');
+      expect((await reloaded.getSettings()).language).toBe('en');
+    });
+  });
+
   describe('Credential Storage', () => {
     it('should encrypt, save, and decrypt API keys without storing plaintext', async () => {
       const apiKey = 'AIzaSyTestKey_1234567890abcdefghijklmnopqrstuvwxyz';

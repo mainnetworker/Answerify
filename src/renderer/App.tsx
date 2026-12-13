@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { FloatingOverlay } from './components/FloatingOverlay';
 import { SettingsView } from './components/SettingsView';
+import { I18nProvider } from './i18n';
 
 const viewFromHash = () => (window.location.hash === '#settings' ? 'settings' : 'overlay');
 
@@ -13,5 +14,5 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  return view === 'settings' ? <SettingsView /> : <FloatingOverlay />;
+  return <I18nProvider>{view === 'settings' ? <SettingsView /> : <FloatingOverlay />}</I18nProvider>;
 };

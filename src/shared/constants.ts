@@ -15,6 +15,7 @@ export const IPC_CHANNELS = {
   SETTINGS_SAVE_API_KEY: 'answerify:settings:save-api-key',
   SETTINGS_CLEAR_API_KEY: 'answerify:settings:clear-api-key',
   SETTINGS_TEST_API_KEY: 'answerify:settings:test-api-key',
+  SETTINGS_CHANGED_EVENT: 'answerify:settings:changed',
 
   // Capture
   CAPTURE_GET_SOURCES: 'answerify:capture:get-sources',
@@ -150,6 +151,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   overlayHeight: 85,
   captureStartDelaySec: 3,
   autoAnswerEnabled: true,
+  language: 'uz',
 };
 
 export const GLOBAL_SHORTCUT_TOGGLE = 'CommandOrControl+Shift+Space';
