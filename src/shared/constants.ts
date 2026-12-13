@@ -39,6 +39,7 @@ export const IPC_CHANNELS = {
   WINDOW_HIDE_OVERLAY: 'answerify:window:hide-overlay',
   WINDOW_MINIMIZE_OVERLAY: 'answerify:window:minimize-overlay',
   WINDOW_OPEN_SETTINGS: 'answerify:window:open-settings',
+  WINDOW_START: 'answerify:window:start',
   WINDOW_OPEN_ONBOARDING: 'answerify:window:open-onboarding',
   WINDOW_OPEN_EXTERNAL: 'answerify:window:open-external',
   WINDOW_EXPAND_FOR_PICKER: 'answerify:window:expand-picker',

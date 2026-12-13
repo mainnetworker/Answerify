@@ -205,33 +205,14 @@ async function initializeApp(): Promise<void> {
     }
   }
 
-  if (!currentSettings.onboardingCompleted) {
-    logger.info('First run detected: opening onboarding window');
-    windowManager.createOnboardingWindow();
-  }
-
-  // Always create and show the floating overlay window on startup
-  logger.info('Creating and showing floating overlay window on startup');
-  const overlayWin = windowManager.createOverlayWindow(
-    currentSettings.overlayOpacity,
-    currentSettings.alwaysOnTop
-  );
-  overlayWin.show();
-  overlayWin.focus();
+  // Every launch opens Settings; the floating overlay appears when the user presses Start
+  logger.info('Opening settings window on startup');
+  windowManager.createSettingsWindow();
 }
 
 app.on('second-instance', () => {
   if (!windowManager) return;
-  // The user launched the app again: bring the overlay back and open the main
-  // settings window so there is always a clearly visible response.
-  const overlay = windowManager.getOverlayWindow();
-  if (overlay && !overlay.isDestroyed()) {
-    if (overlay.isMinimized()) overlay.restore();
-    overlay.show();
-    overlay.moveTop();
-  } else {
-    windowManager.createOverlayWindow();
-  }
+  // The user launched the app again: open Settings, as on a normal start
   windowManager.createSettingsWindow();
 });
 

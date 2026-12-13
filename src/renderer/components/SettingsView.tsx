@@ -23,6 +23,7 @@ import {
   ChevronRight,
   X,
   MousePointer2,
+  Play,
 } from 'lucide-react';
 
 interface SettingsViewProps {
@@ -203,7 +204,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
     try { await window.electronAPI.installUpdate(); } catch (err) { console.error(err); }
   };
 
-  const handleSaveAll = async () => {
+  const handleSaveAll = async (): Promise<boolean> => {
     setIsSaving(true);
     setSaveMessage(null);
     try {
@@ -225,11 +226,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
       await loadSettings();
       setSaveMessage('Sozlamalar muvaffaqiyatli saqlandi!');
       setTimeout(() => setSaveMessage(null), 3000);
+      return true;
     } catch (err) {
       console.error('Failed to save settings:', err);
       setSaveMessage(err instanceof Error ? err.message : 'Saqlashda xatolik');
+      return false;
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const [isStarting, setIsStarting] = useState(false);
+  const canStart = Boolean(apiKeyInput.trim() || settings?.hasStoredApiKey);
+
+  const handleStart = async () => {
+    if (!canStart) {
+      setActiveSection('api');
+      setSaveMessage("Avval API kalitni kiriting");
+      return;
+    }
+    setIsStarting(true);
+    try {
+      if (await handleSaveAll()) await window.electronAPI.startAssistant();
+    } finally {
+      setIsStarting(false);
     }
   };
 
@@ -368,7 +388,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
                   <div className="relative flex items-center">
                     <input
                       type={showApiKey ? 'text' : 'password'}
-                      placeholder={settings?.hasStoredApiKey ? "Mavjud kalitni saqlash uchun bo'sh qoldiring" : 'AIzaSy...'}
+                      placeholder={settings?.hasStoredApiKey ? "Mavjud kalitni saqlash uchun bo'sh qoldiring" : 'AI Studio yoki Vertex AI kaliti (AIzaSy... / AQ....)'}
                       value={apiKeyInput}
                       onChange={(e) => setApiKeyInput(e.target.value)}
                       className="w-full bg-slate-950/80 border border-white/[0.08] rounded-xl px-4 py-2.5 text-[12px] text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 font-mono pr-10 transition-all"
@@ -388,6 +408,15 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose }) => {
                       className="text-[11px] text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition-colors"
                     >
                       Google AI Studio <ExternalLink className="w-3 h-3" />
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] text-slate-500">Vertex AI kaliti (Google Cloud):</p>
+                    <button
+                      onClick={() => window.electronAPI.openExternal('https://console.cloud.google.com/vertex-ai/studio/settings/api-keys')}
+                      className="text-[11px] text-cyan-400 hover:text-cyan-300 flex items-center gap-1 transition-colors"
+                    >
+                      Google Cloud Console <ExternalLink className="w-3 h-3" />
                     </button>
                   </div>
                 </div>
@@ -832,6 +861,13 @@ await window.electronAPI.mouseMoveTo({
               ) : (
                 <><CheckCircle className="w-3.5 h-3.5" /> Saqlash</>
               )}
+            </button>
+            <button
+              type="button" onClick={handleStart} disabled={isStarting || isSaving}
+              title={canStart ? 'Saqlash va yordamchini ishga tushirish' : 'Avval API kalitni kiriting'}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-white text-[12px] font-bold shadow-lg shadow-emerald-500/20 transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" /> {isStarting ? 'Boshlanmoqda...' : 'Boshlash'}
             </button>
           </div>
         </footer>

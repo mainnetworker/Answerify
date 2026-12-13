@@ -133,6 +133,9 @@ const api: ElectronAPI = {
   minimizeOverlay: (): Promise<void> => {
     return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE_OVERLAY);
   },
+  startAssistant: (): Promise<void> => {
+    return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_START);
+  },
   openSettingsWindow: (): Promise<void> => {
     return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_SETTINGS);
   },

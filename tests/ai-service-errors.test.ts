@@ -175,4 +175,14 @@ describe('Gemini API / Vertex AI key fallback', () => {
     expect(res.valid).toBe(false);
     expect(res.error).toContain('Invalid or unauthorized');
   });
+
+  it('tells the user to enable Vertex AI when the Cloud project has the API turned off', async () => {
+    const disabled = new Error(
+      '403 PERMISSION_DENIED: Vertex AI API has not been used in project 123 before or it is disabled. reason: SERVICE_DISABLED, aiplatform.googleapis.com'
+    );
+    const { service } = makeService({ gemini: () => { throw authErr; }, vertex: () => { throw disabled; } });
+    const res = await service.testApiKey('AQ.cloudKey');
+    expect(res.valid).toBe(false);
+    expect(res.error).toContain('Vertex AI API yoqilmagan');
+  });
 });

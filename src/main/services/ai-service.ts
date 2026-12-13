@@ -65,6 +65,16 @@ function describeEmptyResponse(response: GenerateContentResponse): string {
   return `Gemini bo'sh javob qaytardi${finishReason ? ` (${finishReason})` : ''}.`;
 }
 
+/** True when Vertex AI rejected the call because the Cloud project lacks the API or billing. */
+export function isVertexSetupError(err: unknown): boolean {
+  const lower = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    lower.includes('service_disabled') ||
+    lower.includes('billing_disabled') ||
+    (lower.includes('aiplatform.googleapis.com') && (lower.includes('disabled') || lower.includes('has not been used')))
+  );
+}
+
 export class AIService {
   private credentialStorage: CredentialStorageService;
   private captureService: CaptureService;
@@ -110,8 +120,9 @@ export class AIService {
         logger.info(`API key accepted by ${second === 'vertex' ? 'Vertex AI' : 'Gemini API'}`);
         return response;
       } catch (secondErr) {
-        // Rejected by both: the first backend's auth error is the clearer message
-        throw this.categorizeError(secondErr).code === 'API_KEY_INVALID' ? firstErr : secondErr;
+        if (this.categorizeError(secondErr).code !== 'API_KEY_INVALID') throw secondErr;
+        // Rejected by both: a Vertex setup error (API off, no billing) says more than a bare auth error
+        throw isVertexSetupError(secondErr) ? secondErr : firstErr;
       }
     }
   }
@@ -604,6 +615,18 @@ export class AIService {
   categorizeError(err: unknown): AIErrorDetails {
     const rawMessage = err instanceof Error ? err.message : String(err);
     const lower = rawMessage.toLowerCase();
+
+    // 0. Vertex AI key is valid but the Cloud project is not set up for it
+    if (isVertexSetupError(err)) {
+      return {
+        code: 'API_KEY_INVALID',
+        message:
+          "Vertex AI kaliti qabul qilindi, lekin Google Cloud loyihasida Vertex AI API yoqilmagan yoki billing ulanmagan. " +
+          'Yoqing: console.cloud.google.com/apis/library/aiplatform.googleapis.com, bir necha daqiqa kuting va qayta sinang.',
+        details: rawMessage,
+        retryable: false,
+      };
+    }
 
     // 1. Invalid or missing API key
     if (

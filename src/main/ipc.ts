@@ -3,7 +3,7 @@
  * Enforces sender validation, payload constraints, and registers all main process listeners.
  */
 
-import { ipcMain, IpcMainInvokeEvent } from 'electron';
+import { BrowserWindow, ipcMain, IpcMainInvokeEvent } from 'electron';
 import { IPC_CHANNELS } from '@shared/constants';
 import { AskQuestionPayload, MouseMoveOptions, PartialAppSettings } from '@shared/types';
 import { SecurityManager } from './security';
@@ -265,6 +265,17 @@ export function registerIpcHandlers(
 
   handleSecure(IPC_CHANNELS.WINDOW_OPEN_SETTINGS, async () => {
     windowManager.createSettingsWindow();
+  });
+
+  // Start: show the floating overlay with saved settings and close the settings window
+  handleSecure(IPC_CHANNELS.WINDOW_START, async (event) => {
+    const settings = await settingsService.getSettings();
+    if (!settings.onboardingCompleted) await settingsService.setOnboardingCompleted(true);
+    const overlay = windowManager.createOverlayWindow(settings.overlayOpacity, settings.alwaysOnTop);
+    if (overlay.isMinimized()) overlay.restore();
+    overlay.show();
+    overlay.moveTop();
+    BrowserWindow.fromWebContents(event.sender)?.close();
   });
 
   handleSecure(IPC_CHANNELS.WINDOW_OPEN_ONBOARDING, async () => {

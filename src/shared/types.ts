@@ -198,6 +198,7 @@ export interface ElectronAPI {
   toggleOverlay: () => Promise<void>;
   hideOverlay: () => Promise<void>;
   minimizeOverlay: () => Promise<void>;
+  startAssistant: () => Promise<void>;
   openSettingsWindow: () => Promise<void>;
   openOnboardingWindow: () => Promise<void>;
   openExternal: (url: string) => Promise<boolean>;
