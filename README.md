@@ -1,4 +1,21 @@
-# Answerify — Personal Windows AI Desktop Assistant
+<p align="center">
+  <img src="public/icon.png" width="96" alt="Answerify icon" />
+</p>
+
+<h1 align="center">Answerify</h1>
+
+<p align="center">AI assistant for Windows: reads the question on your screen and shows the answer in a small window.<br/>
+In Uzbek, Russian and English.</p>
+
+<p align="center">
+  <a href="https://answerifyapp.vercel.app"><img src="https://img.shields.io/badge/Download_for_Windows-2747D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="44" /></a>
+</p>
+
+<p align="center"><a href="https://answerifyapp.vercel.app">answerifyapp.vercel.app</a></p>
+
+---
+
+## About
 
 Answerify is a personal, permission-gated Windows desktop companion built with Electron, React, TypeScript, Tailwind CSS, and Google's official Gemini SDK (`@google/genai`). It features a compact floating overlay, real-time screen context capture with frame deduplication, Windows DPAPI credential protection, and strict Electron security boundaries.
 
