@@ -47,42 +47,66 @@ function encodePng(size, rgba) {
   ]);
 }
 
-// Cyan → indigo gradient disc with a white ring and center dot (matches the UI logo colors)
+// Ink-blue rounded tile holding a white answer-sheet bubble marked with a blue "A"
+// (A for Answerify, and for answer option A). Shapes are signed distance fields,
+// supersampled for smooth edges.
+const INK_TOP = [53, 87, 232]; // #3557E8
+const INK_BOTTOM = [33, 64, 196]; // #2140C4
+
+function sdRoundRect(x, y, cx, cy, half, r) {
+  const qx = Math.abs(x - cx) - (half - r);
+  const qy = Math.abs(y - cy) - (half - r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
+function sdSegment(x, y, ax, ay, bx, by) {
+  const px = x - ax, py = y - ay, dx = bx - ax, dy = by - ay;
+  const h = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - dx * h, py - dy * h);
+}
+
 function drawIcon(size) {
   const px = Buffer.alloc(size * size * 4);
-  const ss = 4; // supersampling for smooth edges
+  const ss = 6;
   const c = size / 2;
+  const half = size * 0.47;
+  const radius = size * 0.22;
+  const bubbleR = size * 0.32;
+  const stroke = Math.max(size * 0.068, 1.35) / 2;
+  const apex = [c, c - size * 0.165];
+  const left = [c - size * 0.12, c + size * 0.15];
+  const right = [c + size * 0.12, c + size * 0.15];
+  const barY = c + size * 0.055;
+  const barX = size * 0.075;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let r = 0, g = 0, b = 0, a = 0;
+      let r = 0, g = 0, b = 0, cov = 0;
       for (let sy = 0; sy < ss; sy++) {
         for (let sx = 0; sx < ss; sx++) {
           const fx = x + (sx + 0.5) / ss;
           const fy = y + (sy + 0.5) / ss;
-          const d = Math.hypot(fx - c, fy - c) / (size / 2);
-          if (d > 0.96) continue;
-          const t = Math.min(1, Math.max(0, (fx + fy) / (2 * size)));
-          // #06b6d4 → #4f46e5
-          let cr = 6 + (79 - 6) * t;
-          let cg = 182 + (70 - 182) * t;
-          let cb = 212 + (229 - 212) * t;
-          const ring = d > 0.5 && d < 0.66;
-          const dot = d < 0.24;
-          if (ring || dot) {
-            cr = 255; cg = 255; cb = 255;
+          if (sdRoundRect(fx, fy, c, c, half, radius) > 0) continue;
+          const t = fy / size;
+          let col = INK_TOP.map((v, i) => v + (INK_BOTTOM[i] - v) * t);
+          if (Math.hypot(fx - c, fy - c) <= bubbleR) {
+            const letter =
+              Math.min(
+                sdSegment(fx, fy, apex[0], apex[1], left[0], left[1]),
+                sdSegment(fx, fy, apex[0], apex[1], right[0], right[1]),
+                sdSegment(fx, fy, c - barX, barY, c + barX, barY)
+              ) <= stroke;
+            col = letter ? INK_BOTTOM : [255, 255, 255];
           }
-          r += cr; g += cg; b += cb; a += 255;
+          r += col[0]; g += col[1]; b += col[2]; cov++;
         }
       }
-      const n = ss * ss;
       const i = (y * size + x) * 4;
-      const cov = a / n;
       if (cov > 0) {
-        px[i] = Math.round(r / (a / 255));
-        px[i + 1] = Math.round(g / (a / 255));
-        px[i + 2] = Math.round(b / (a / 255));
+        px[i] = Math.round(r / cov);
+        px[i + 1] = Math.round(g / cov);
+        px[i + 2] = Math.round(b / cov);
       }
-      px[i + 3] = Math.round(cov);
+      px[i + 3] = Math.round((cov / (ss * ss)) * 255);
     }
   }
   return encodePng(size, px);

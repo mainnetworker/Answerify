@@ -1,9 +1,9 @@
 /**
  * Window Management Module
- * Creates and coordinates the floating answer overlay, settings, and onboarding windows.
+ * Creates and coordinates the floating answer overlay and settings windows.
  */
 
-import { BrowserWindow, screen } from 'electron';
+import { BrowserWindow, nativeTheme, screen } from 'electron';
 import path from 'path';
 import { OVERLAY_CONSTRAINTS } from '@shared/constants';
 import { SecurityManager } from './security';
@@ -14,7 +14,6 @@ const logger = createLogger('WindowManager');
 export class WindowManager {
   private overlayWindow: BrowserWindow | null = null;
   private settingsWindow: BrowserWindow | null = null;
-  private onboardingWindow: BrowserWindow | null = null;
   private prePickerBounds: { x: number; y: number; width: number; height: number } | null = null;
   private preloadPath: string;
   private rendererUrl: string;
@@ -161,7 +160,8 @@ export class WindowManager {
       frame: true,
       title: 'Answerify — Windows AI Assistant',
       icon: this.iconPath,
-      backgroundColor: '#0b101c',
+      // Matches --paper in index.css so the window doesn't flash before the page paints
+      backgroundColor: nativeTheme.shouldUseDarkColors ? '#131A2C' : '#F5F7FC',
       autoHideMenuBar: true,
       webPreferences: {
         preload: this.preloadPath,
@@ -183,47 +183,6 @@ export class WindowManager {
     this.settingsWindow = win;
     win.show();
     win.focus();
-    return win;
-  }
-
-  /**
-   * Opens the onboarding walkthrough window.
-   */
-  createOnboardingWindow(): BrowserWindow {
-    if (this.onboardingWindow && !this.onboardingWindow.isDestroyed()) {
-      this.onboardingWindow.show();
-      this.onboardingWindow.focus();
-      return this.onboardingWindow;
-    }
-
-    const win = new BrowserWindow({
-      width: 620,
-      height: 580,
-      minWidth: 500,
-      minHeight: 450,
-      frame: true,
-      title: 'Answerify - Welcome',
-      icon: this.iconPath,
-      backgroundColor: '#0b101c',
-      autoHideMenuBar: true,
-      webPreferences: {
-        preload: this.preloadPath,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-        webSecurity: true,
-      },
-    });
-
-    this.securityManager.applyWindowSecurity(win);
-
-    this.loadWindowView(win, 'onboarding');
-
-    win.on('closed', () => {
-      this.onboardingWindow = null;
-    });
-
-    this.onboardingWindow = win;
     return win;
   }
 
@@ -342,9 +301,6 @@ export class WindowManager {
     }
     if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
       this.settingsWindow.close();
-    }
-    if (this.onboardingWindow && !this.onboardingWindow.isDestroyed()) {
-      this.onboardingWindow.close();
     }
   }
 }

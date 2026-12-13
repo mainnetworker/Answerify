@@ -106,10 +106,6 @@ function updateTrayMenu(): void {
       label: 'Settings...',
       click: () => windowManager.createSettingsWindow(),
     },
-    {
-      label: 'Onboarding Guide...',
-      click: () => windowManager.createOnboardingWindow(),
-    },
     { type: 'separator' },
     {
       label: 'Quit Answerify',
@@ -140,7 +136,6 @@ async function initializeApp(): Promise<void> {
   captureService.setExcludedWindowTitles([
     'Answerify',
     'Answerify - Settings',
-    'Answerify - Welcome',
   ]);
 
   // Register validated IPC handlers

@@ -1,36 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { FloatingOverlay } from './components/FloatingOverlay';
 import { SettingsView } from './components/SettingsView';
-import { OnboardingView } from './components/OnboardingView';
+
+const viewFromHash = () => (window.location.hash === '#settings' ? 'settings' : 'overlay');
 
 export const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'overlay' | 'settings' | 'onboarding'>('overlay');
+  const [view, setView] = useState<'overlay' | 'settings'>(viewFromHash);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash === 'settings') {
-        setCurrentView('settings');
-      } else if (hash === 'onboarding') {
-        setCurrentView('onboarding');
-      } else {
-        setCurrentView('overlay');
-      }
-    };
-
-    handleHashChange();
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  switch (currentView) {
-    case 'settings':
-      return <SettingsView />;
-    case 'onboarding':
-      // OnboardingView closes its own window and brings up the overlay when finished
-      return <OnboardingView />;
-    case 'overlay':
-    default:
-      return <FloatingOverlay />;
-  }
+  return view === 'settings' ? <SettingsView /> : <FloatingOverlay />;
 };

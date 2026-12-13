@@ -200,7 +200,6 @@ export interface ElectronAPI {
   minimizeOverlay: () => Promise<void>;
   startAssistant: () => Promise<void>;
   openSettingsWindow: () => Promise<void>;
-  openOnboardingWindow: () => Promise<void>;
   openExternal: (url: string) => Promise<boolean>;
   expandForPicker: () => Promise<void>;
   restoreOverlaySize: () => Promise<void>;

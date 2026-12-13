@@ -139,9 +139,6 @@ const api: ElectronAPI = {
   openSettingsWindow: (): Promise<void> => {
     return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_SETTINGS);
   },
-  openOnboardingWindow: (): Promise<void> => {
-    return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_ONBOARDING);
-  },
   openExternal: (url: string): Promise<boolean> => {
     return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_EXTERNAL, url);
   },

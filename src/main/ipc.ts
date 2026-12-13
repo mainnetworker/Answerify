@@ -278,10 +278,6 @@ export function registerIpcHandlers(
     BrowserWindow.fromWebContents(event.sender)?.close();
   });
 
-  handleSecure(IPC_CHANNELS.WINDOW_OPEN_ONBOARDING, async () => {
-    windowManager.createOnboardingWindow();
-  });
-
   handleSecure(IPC_CHANNELS.WINDOW_OPEN_EXTERNAL, async (_event, url: string) => {
     return securityManager.openExternalSafely(url);
   });

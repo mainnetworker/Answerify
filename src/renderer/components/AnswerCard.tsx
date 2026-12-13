@@ -1,63 +1,100 @@
 import React, { useState } from 'react';
-import { Copy, Check, X } from 'lucide-react';
+import { Copy, Check, X } from '@phosphor-icons/react';
+import { Bubble } from './ui';
 
 interface AnswerCardProps {
   answer: string;
-  durationMs?: number;
-  modelUsed?: string;
-  screenshotIncluded?: boolean;
-  isAuto?: boolean;
   onClear?: () => void;
 }
 
-export const AnswerCard: React.FC<AnswerCardProps> = ({
-  answer,
-  onClear,
-}) => {
+interface ChoiceLine {
+  question?: string;
+  letter: string;
+}
+
+// "Javob: B" or "Savol 3 — Javob: B" (the short multiple-choice format the AI is asked to use)
+const CHOICE_LINE = /^(?:Savol\s+(.+?)\s*[—–-]\s*)?Javob:\s*([A-Za-zА-Яа-яЁё0-9])\)?\.?$/;
+
+/** Every line is a multiple-choice answer → return them; otherwise null (show plain text). */
+export function parseChoiceAnswer(answer: string): ChoiceLine[] | null {
+  const lines = answer.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 0 || lines.length > 12) return null;
+  const parsed = lines.map((l) => l.match(CHOICE_LINE));
+  if (parsed.some((m) => !m)) return null;
+  return parsed.map((m) => ({ question: m![1], letter: m![2].toUpperCase() }));
+}
+
+export const AnswerCard: React.FC<AnswerCardProps> = ({ answer, onClear }) => {
   const [copied, setCopied] = useState(false);
+  const choices = parseChoiceAnswer(answer);
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(answer);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1500);
     } catch (err) {
       console.error('Failed to copy answer:', err);
     }
   };
 
-  return (
-    <div className="relative group bg-slate-900/60 backdrop-blur-md border border-white/10 rounded-lg p-2 text-xs shadow-lg transition-all app-no-drag">
-      {/* Top Action Bar (Stealth: no AI branding or timers) */}
-      <div className="flex items-center justify-end text-[10px] text-slate-400 mb-1 pb-0.5 border-b border-white/[0.06]">
-        <div className="flex items-center gap-1">
-          <button
-            onClick={handleCopy}
-            title="Nusxalash"
-            className="p-0.5 rounded hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 transition-colors"
-          >
-            {copied ? (
-              <Check className="w-3 h-3 text-emerald-400" />
-            ) : (
-              <Copy className="w-3 h-3" />
-            )}
-          </button>
-          {onClear && (
-            <button
-              onClick={onClear}
-              title="Tozalash"
-              className="p-0.5 rounded hover:bg-white/[0.08] text-slate-400 hover:text-rose-400 transition-colors"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
-        </div>
-      </div>
+  const actions = (
+    <div className="flex flex-shrink-0 items-center gap-0.5 self-start">
+      <button
+        type="button"
+        onClick={() => void handleCopy()}
+        title="Nusxa olish"
+        aria-label="Javobdan nusxa olish"
+        className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text"
+      >
+        {copied ? <Check size={15} weight="bold" className="text-ok" /> : <Copy size={15} />}
+      </button>
+      {onClear && (
+        <button
+          type="button"
+          onClick={onClear}
+          title="Yopish"
+          aria-label="Javobni yopish"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-text"
+        >
+          <X size={15} />
+        </button>
+      )}
+    </div>
+  );
 
-      {/* Answer Text: crisp, readable, selectable */}
-      <div className="text-slate-100 leading-relaxed max-h-44 overflow-y-auto pr-1 select-text whitespace-pre-wrap break-words font-normal text-[11px]">
-        {answer}
+  if (choices) {
+    const single = choices.length === 1;
+    return (
+      <div className="flex items-start gap-2 rounded-lg border border-line bg-panel py-2 pl-3 pr-1.5" aria-label={answer}>
+        <ul className={`min-w-0 flex-1 ${single ? '' : 'space-y-1.5 py-0.5'}`}>
+          {choices.map((c, i) => (
+            <li key={i} className="flex items-center gap-3">
+              <Bubble filled letter={c.letter} size={single ? 38 : 26} />
+              {single ? (
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-medium text-text">Javob {c.letter}</span>
+                  {c.question && <span className="block truncate text-[12px] text-muted">Savol {c.question}</span>}
+                </span>
+              ) : (
+                <span className="min-w-0 truncate text-[13px] text-text">
+                  {c.question ? `Savol ${c.question}` : `Javob ${c.letter}`}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        {actions}
       </div>
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-1 rounded-lg border border-line bg-panel py-2 pl-3 pr-1.5">
+      <p className="max-h-48 min-w-0 flex-1 select-text overflow-y-auto whitespace-pre-wrap break-words py-0.5 pr-1 text-[13px] leading-[1.5] text-text">
+        {answer}
+      </p>
+      {actions}
     </div>
   );
 };

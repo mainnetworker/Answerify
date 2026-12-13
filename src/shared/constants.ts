@@ -40,7 +40,6 @@ export const IPC_CHANNELS = {
   WINDOW_MINIMIZE_OVERLAY: 'answerify:window:minimize-overlay',
   WINDOW_OPEN_SETTINGS: 'answerify:window:open-settings',
   WINDOW_START: 'answerify:window:start',
-  WINDOW_OPEN_ONBOARDING: 'answerify:window:open-onboarding',
   WINDOW_OPEN_EXTERNAL: 'answerify:window:open-external',
   WINDOW_EXPAND_FOR_PICKER: 'answerify:window:expand-picker',
   WINDOW_RESTORE_SIZE: 'answerify:window:restore-size',
@@ -65,7 +64,7 @@ export const SUPPORTED_MODELS = [
   {
     id: 'gemini-3.8-flash',
     name: 'Gemini 3.8 Flash',
-    description: 'Tavsiya: eng yangi, aniq va tez multimodal model',
+    description: 'Eng yangi, aniq va tez multimodal model',
     badge: 'RECOMMENDED',
     badgeColor: 'emerald',
     capabilities: ['Vision', 'Fast', 'Thinking', 'Multimodal'],

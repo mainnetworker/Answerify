@@ -8,20 +8,21 @@ import {
 import { AnswerCard } from './AnswerCard';
 import { SourcePickerModal } from './SourcePickerModal';
 import {
-  Send,
+  PaperPlaneRight,
   Camera,
-  CameraOff,
-  Settings,
+  CameraSlash,
+  GearSix,
   Pause,
   Play,
-  Square,
+  Stop,
   Minus,
   X,
-  RotateCw,
-  AlertTriangle,
+  CircleNotch,
+  Warning,
+  WarningCircle,
   Monitor,
-  GripHorizontal,
-} from 'lucide-react';
+  DotsSixVertical,
+} from '@phosphor-icons/react';
 
 export const FloatingOverlay: React.FC = () => {
   const [captureState, setCaptureState] = useState<CaptureStateInfo>({
@@ -91,6 +92,7 @@ export const FloatingOverlay: React.FC = () => {
 
   const isCapturing = captureState.status === 'CAPTURING';
   const isPaused = captureState.status === 'PAUSED';
+  const screenOn = includeScreenshot && (captureState.hasFrame || captureState.status === 'CAPTURING');
   const isScanError = !!scanStatus?.statusText?.startsWith('Xatolik');
   const autoAnswerOff = (isCapturing || isPaused) && settings?.autoAnswerEnabled === false;
   const statusLine: { text: string; tone: 'info' | 'error' | 'warn'; spinning: boolean } | null =
@@ -114,7 +116,7 @@ export const FloatingOverlay: React.FC = () => {
     const style = getComputedStyle(content);
     const children = Array.from(content.children) as HTMLElement[];
     const childrenHeight = children.reduce((sum, el) => sum + el.offsetHeight, 0);
-    const gaps = Math.max(0, children.length - 1) * 4; // space-y-1
+    const gaps = Math.max(0, children.length - 1) * 6; // space-y-1.5
     const needed = Math.ceil(
       headerRef.current.offsetHeight +
         childrenHeight +
@@ -123,7 +125,7 @@ export const FloatingOverlay: React.FC = () => {
         parseFloat(style.paddingBottom) +
         2 // root border
     );
-    const width = answerResult ? 300 : 280;
+    const width = answerResult ? 320 : 300;
     if (Math.abs(needed - window.innerHeight) > 1 || width !== window.innerWidth) {
       void window.electronAPI.setOverlaySize(width, needed);
     }
@@ -211,169 +213,111 @@ export const FloatingOverlay: React.FC = () => {
   };
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-slate-950/60 backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-2xl text-slate-100 font-sans select-none transition-all">
-      {/* Discreet Minimalist Header (Draggable) */}
-      <div ref={headerRef} className="flex items-center justify-between px-2 py-1 bg-slate-900/60 border-b border-white/[0.06] app-drag">
-        {/* Left: Move/Grip Icon (Subtle & Stealth) */}
-        <div className="flex items-center text-slate-500 hover:text-slate-300 transition-colors cursor-grab px-0.5">
-          <GripHorizontal className="w-3.5 h-3.5" />
-        </div>
+    <div className="relative flex h-full w-full select-none flex-col overflow-hidden rounded-xl border border-line bg-overlay text-text shadow-[0_8px_28px_rgb(0_0_0/0.22)]">
+      {/* Header: drag anywhere on it */}
+      <div ref={headerRef} className="app-drag flex h-10 items-center gap-1.5 border-b border-line px-2">
+        <DotsSixVertical size={16} weight="bold" className="flex-shrink-0 text-faint" aria-hidden="true" />
 
-        {/* Center: Screen Share Controls Only */}
-        <div className="flex items-center gap-1 app-no-drag">
+        <div className="app-no-drag flex min-w-0 flex-1 items-center">
           {!isCapturing && !isPaused ? (
             <button
               type="button"
               onClick={() => setIsSourceModalOpen(true)}
-              title="Ekran ulash"
-              className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 hover:text-white border border-white/10 text-[10px] font-medium transition-all"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium text-ink transition-colors hover:bg-ink/10"
             >
-              <Monitor className="w-3 h-3 text-cyan-400" />
-              <span>Ekran</span>
+              <Monitor size={16} weight="duotone" />
+              Ekranni ulash
             </button>
           ) : (
-            <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/40 border border-white/10 text-[10px]">
-              <span className="text-slate-300 max-w-[85px] truncate text-[10px]">
-                {captureState.selectedSourceName || 'Ekran'}
+            <div className="flex h-7 min-w-0 items-center gap-0.5 rounded-md bg-sunken pl-2 pr-0.5">
+              <Monitor size={14} weight="fill" className={`flex-shrink-0 ${isPaused ? 'text-warn' : 'text-ink'}`} />
+              <span className="ml-1 min-w-0 truncate text-[12px] text-muted" title={captureState.selectedSourceName ?? undefined}>
+                {isPaused ? 'Pauza' : captureState.selectedSourceName || 'Ekran'}
               </span>
-
-              <button
-                type="button"
-                onClick={handleToggleCapture}
-                title={isPaused ? 'Davom ettirish' : 'Pauza'}
-                className="p-0.5 hover:text-white text-slate-400 transition-colors ml-0.5"
-              >
-                {isPaused ? (
-                  <Play className="w-2.5 h-2.5 text-amber-400" />
-                ) : (
-                  <Pause className="w-2.5 h-2.5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleStopCapture}
-                title="To‘xtatish"
-                className="p-0.5 hover:text-rose-400 text-slate-400 transition-colors"
-              >
-                <Square className="w-2.5 h-2.5" />
-              </button>
+              <IconButton onClick={handleToggleCapture} label={isPaused ? 'Davom ettirish' : 'Pauza'}>
+                {isPaused ? <Play size={13} weight="fill" /> : <Pause size={13} weight="fill" />}
+              </IconButton>
+              <IconButton onClick={handleStopCapture} label="Ekranni uzish" danger>
+                <Stop size={13} weight="fill" />
+              </IconButton>
             </div>
           )}
         </div>
 
-        {/* Right: Settings & Hide */}
-        <div className="flex items-center gap-0.5 app-no-drag text-slate-400">
-          <button
-            type="button"
-            onClick={() => window.electronAPI.openSettingsWindow()}
-            title="Sozlamalar"
-            className="p-1 rounded hover:bg-white/10 hover:text-slate-200 transition-colors"
-          >
-            <Settings className="w-3 h-3" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => window.electronAPI.hideOverlay()}
-            title="Yashirish (Ctrl+Shift+Space)"
-            className="p-1 rounded hover:bg-white/10 hover:text-slate-200 transition-colors"
-          >
-            <Minus className="w-3 h-3" />
-          </button>
+        <div className="app-no-drag flex flex-shrink-0 items-center">
+          <IconButton onClick={() => window.electronAPI.openSettingsWindow()} label="Sozlamalar">
+            <GearSix size={16} />
+          </IconButton>
+          <IconButton onClick={() => window.electronAPI.hideOverlay()} label="Yashirish (Ctrl+Shift+Space)">
+            <Minus size={16} />
+          </IconButton>
         </div>
       </div>
 
-      {/* Main Content Area */}
-      <div ref={contentRef} className="flex-1 flex flex-col p-1.5 space-y-1 overflow-y-auto app-no-drag">
-        {/* Auto-answer status / errors */}
-        {statusLine && !answerResult && (
+      {/* Content */}
+      <div ref={contentRef} className="app-no-drag flex flex-1 flex-col space-y-1.5 overflow-y-auto p-2">
+        {statusLine && !answerResult && !isLoading && (
           <div
-            className={`flex items-start gap-1.5 px-1.5 py-1 rounded-md text-[10px] leading-tight ${
-              statusLine.tone === 'error'
-                ? 'bg-rose-500/10 border border-rose-500/20 text-rose-300'
-                : statusLine.tone === 'warn'
-                ? 'bg-amber-500/10 border border-amber-500/20 text-amber-300'
-                : 'text-slate-400'
+            role="status"
+            className={`flex items-start gap-2 rounded-md px-2.5 py-1.5 text-[12px] leading-snug ${
+              statusLine.tone === 'error' ? 'bg-err/10 text-err' : statusLine.tone === 'warn' ? 'bg-warn/10 text-warn' : 'text-muted'
             }`}
           >
             {statusLine.spinning ? (
-              <RotateCw className="w-3 h-3 flex-shrink-0 animate-spin text-cyan-400" />
+              <CircleNotch size={14} className="mt-px flex-shrink-0 animate-spin text-ink" />
             ) : statusLine.tone !== 'info' ? (
-              <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+              <Warning size={14} weight="fill" className="mt-px flex-shrink-0" />
             ) : null}
-            <span className="break-words select-text">{statusLine.text}</span>
+            <span className="select-text break-words">{statusLine.text}</span>
           </div>
         )}
 
-        {/* Error Alert */}
         {answerResult && !answerResult.success && answerResult.error && (
-          <div className="p-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-start gap-1.5">
-            <AlertTriangle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0 mt-0.5" />
-            <div className="flex-1 text-[11px] leading-tight select-text">
-              <span>{answerResult.error.message}</span>
-              {answerResult.error.details && (
-                <div className="mt-0.5 text-[10px] text-rose-300/70 break-words">
-                  {answerResult.error.details}
-                </div>
-              )}
+          <div role="alert" className="flex items-start gap-2 rounded-lg bg-err/10 py-2 pl-2.5 pr-1 text-err">
+            <WarningCircle size={16} weight="fill" className="mt-px flex-shrink-0" />
+            <div className="min-w-0 flex-1 select-text text-[12.5px] leading-snug">
+              <p className="font-medium">{answerResult.error.message}</p>
+              {answerResult.error.details && <p className="mt-0.5 break-words text-text/70">{answerResult.error.details}</p>}
             </div>
-            <button
-              type="button"
-              onClick={() => setAnswerResult(null)}
-              className="p-0.5 text-rose-400 hover:text-rose-200"
-            >
-              <X className="w-3 h-3" />
-            </button>
+            <IconButton onClick={() => setAnswerResult(null)} label="Yopish">
+              <X size={14} />
+            </IconButton>
           </div>
         )}
 
-        {/* Answer Display */}
         {answerResult && answerResult.success && answerResult.answer && (
-          <AnswerCard
-            answer={answerResult.answer}
-            onClear={() => setAnswerResult(null)}
-          />
+          <AnswerCard answer={answerResult.answer} onClear={() => setAnswerResult(null)} />
         )}
 
-        {/* Subtle Loading Indicator */}
         {isLoading && (
-          <div className="p-1.5 rounded-lg bg-slate-900/60 border border-white/10 flex items-center justify-between text-xs text-slate-300">
-            <div className="flex items-center gap-1.5">
-              <RotateCw className="w-3 h-3 animate-spin text-cyan-400" />
-              <span className="text-[10px] text-slate-400">Javob tayyorlanmoqda...</span>
-            </div>
+          <div role="status" className="flex items-center gap-2 rounded-lg bg-sunken py-1.5 pl-2.5 pr-1.5 text-[12.5px] text-muted">
+            <CircleNotch size={15} className="animate-spin text-ink" />
+            <span className="flex-1">Javob tayyorlanmoqda…</span>
             <button
               type="button"
               onClick={handleCancel}
-              className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+              className="h-6 rounded px-2 text-[12px] font-medium text-text transition-colors hover:bg-panel"
             >
               Bekor qilish
             </button>
           </div>
         )}
 
-        {/* Minimal Transparent Input Bar */}
+        {/* Question input */}
         <div className="mt-auto">
-          <div className="flex items-center gap-1 bg-slate-900/60 border border-white/10 hover:border-white/20 focus-within:border-cyan-500/40 rounded-lg px-2 py-1 transition-all">
+          <div className="flex h-10 items-center gap-1 rounded-lg border border-line bg-sunken pl-3 pr-1 transition-colors focus-within:border-ink">
             <input
               ref={inputRef}
               type="text"
-              placeholder={
-                captureState.hasFrame && includeScreenshot
-                  ? 'Savol (ekran ulangan)...'
-                  : 'Savol...'
-              }
+              aria-label="Savol"
+              placeholder={screenOn ? 'Ekran haqida savol bering…' : 'Savol yozing…'}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isLoading}
-              className="flex-1 bg-transparent text-[11px] text-slate-100 placeholder-slate-500 focus:outline-none select-text"
+              className="min-w-0 flex-1 select-text bg-transparent text-[13px] text-text placeholder:text-faint focus:outline-none"
             />
-
-            {/* Toggle Screen Context */}
-            <button
-              type="button"
+            <IconButton
               onClick={() => {
                 if (!captureState.hasFrame && !isCapturing) {
                   setIsSourceModalOpen(true);
@@ -381,41 +325,31 @@ export const FloatingOverlay: React.FC = () => {
                   setIncludeScreenshot(!includeScreenshot);
                 }
               }}
-              title={
-                !captureState.hasFrame
+              label={
+                !captureState.hasFrame && !isCapturing
                   ? 'Ekranni ulash'
                   : includeScreenshot
-                  ? 'Ekran konteksti faol'
-                  : 'Ekran konteksti o‘chiq'
+                    ? 'Ekran savolga qo‘shiladi (o‘chirish uchun bosing)'
+                    : 'Ekran savolga qo‘shilmaydi (yoqish uchun bosing)'
               }
-              className={`p-1 rounded transition-colors ${
-                includeScreenshot && captureState.hasFrame
-                  ? 'text-cyan-400 bg-cyan-950/40 border border-cyan-800/40'
-                  : 'text-slate-500 hover:text-slate-300'
-              }`}
+              active={screenOn}
             >
-              {includeScreenshot && captureState.hasFrame ? (
-                <Camera className="w-3 h-3" />
-              ) : (
-                <CameraOff className="w-3 h-3" />
-              )}
-            </button>
-
-            {/* Submit Button */}
+              {screenOn ? <Camera size={16} weight="fill" /> : <CameraSlash size={16} />}
+            </IconButton>
             <button
               type="button"
               onClick={handleAsk}
               disabled={!question.trim() || isLoading}
               title="Yuborish (Enter)"
-              className="p-1 rounded bg-cyan-500/90 hover:bg-cyan-400 text-slate-950 font-bold transition-all disabled:opacity-20 disabled:pointer-events-none"
+              aria-label="Yuborish"
+              className="flex h-8 w-8 items-center justify-center rounded-md bg-ink text-on-ink transition-colors hover:bg-ink-hover disabled:bg-transparent disabled:text-faint"
             >
-              <Send className="w-3 h-3" />
+              <PaperPlaneRight size={15} weight="fill" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Screen Source Picker Modal */}
       <SourcePickerModal
         isOpen={isSourceModalOpen}
         onClose={() => setIsSourceModalOpen(false)}
@@ -424,3 +358,24 @@ export const FloatingOverlay: React.FC = () => {
     </div>
   );
 };
+
+const IconButton: React.FC<{
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+  active?: boolean;
+  danger?: boolean;
+}> = ({ onClick, label, children, active, danger }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title={label}
+    aria-label={label}
+    aria-pressed={active}
+    className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md transition-colors ${
+      active ? 'text-ink hover:bg-ink/10' : danger ? 'text-faint hover:bg-err/10 hover:text-err' : 'text-faint hover:bg-panel hover:text-text'
+    }`}
+  >
+    {children}
+  </button>
+);
