@@ -1,0 +1,41 @@
+{
+  appId: "com.answerify.desktop",
+  productName: "Answerify",
+  copyright: "Copyright © 2026 Answerify",
+  directories: {
+    output: "release",
+    buildResources: "assets"
+  },
+  files: [
+    "dist/**/*",
+    "package.json",
+    "!node_modules/@jitsi/robotjs/build/Release/obj/**",
+    "!node_modules/**/*.{pdb,ipdb,iobj}"
+  ],
+  extraMetadata: {
+    main: "dist/main/index.js"
+  },
+  win: {
+    target: [
+      {
+        target: "nsis",
+        arch: ["x64"]
+      },
+      {
+        target: "portable",
+        arch: ["x64"]
+      }
+    ],
+    requestedExecutionLevel: "asInvoker",
+    icon: "assets/icon.ico"
+  },
+  nsis: {
+    oneClick: true,
+    perMachine: false,
+    allowElevation: false,
+    deleteAppDataOnUninstall: true,
+    createDesktopShortcut: "always",
+    createStartMenuShortcut: true,
+    shortcutName: "Answerify"
+  }
+}
