@@ -229,7 +229,7 @@
           </a>
           <a class="link" href="#how" data-i="how_link">Qanday ishlaydi</a>
         </div>
-        <p class="meta" data-i="meta">Versiya 1.3.0, 88 MB. Windows 10 va 11 (64-bit).</p>
+        <p class="meta" id="meta">Versiya 1.3.0, 88 MB. Windows 10 va 11 (64-bit).</p>
 
         <div class="stage" aria-hidden="true">
           <div class="window">
@@ -355,7 +355,13 @@
   </footer>
 
   <script>
-    var DOWNLOAD = 'https://github.com/mainnetworker/Answerify/releases/download/v1.3.0/Answerify-Setup-1.3.0.exe';
+    // Fallback until the newest GitHub release is loaded (see loadLatestRelease below)
+    var RELEASE = {
+      v: '1.3.0',
+      mb: '88',
+      url: 'https://github.com/mainnetworker/Answerify/releases/download/v1.3.0/Answerify-Setup-1.3.0.exe'
+    };
+    var lang = 'uz';
     var KEY_LINK = ' <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">';
 
     var T = {
@@ -367,7 +373,7 @@
         hero_sub: "Answerify ekraningizdagi savolni o'qiydi va javobni kichik oynada ko'rsatadi. Windows uchun.",
         cta: 'Windows uchun yuklab olish',
         how_link: 'Qanday ishlaydi',
-        meta: 'Versiya 1.3.0, 88 MB. Windows 10 va 11 (64-bit).',
+        meta: 'Versiya {v}, {mb} MB. Windows 10 va 11 (64-bit).',
         mock_app: 'Viktorina',
         mock_q: '3. Qaysi sayyora Quyoshga eng yaqin?',
         o1: 'Venera', o2: 'Merkuriy', o3: 'Mars', o4: 'Yer',
@@ -398,7 +404,7 @@
         hero_sub: 'Answerify читает вопрос на вашем экране и показывает ответ в небольшом окне. Для Windows.',
         cta: 'Скачать для Windows',
         how_link: 'Как это работает',
-        meta: 'Версия 1.3.0, 88 МБ. Windows 10 и 11 (64-bit).',
+        meta: 'Версия {v}, {mb} МБ. Windows 10 и 11 (64-bit).',
         mock_app: 'Викторина',
         mock_q: '3. Какая планета ближе всего к Солнцу?',
         o1: 'Венера', o2: 'Меркурий', o3: 'Марс', o4: 'Земля',
@@ -429,7 +435,7 @@
         hero_sub: 'Answerify reads the question on your screen and shows the answer in a small window. For Windows.',
         cta: 'Download for Windows',
         how_link: 'How it works',
-        meta: 'Version 1.3.0, 88 MB. Windows 10 and 11 (64-bit).',
+        meta: 'Version {v}, {mb} MB. Windows 10 and 11 (64-bit).',
         mock_app: 'Quiz',
         mock_q: '3. Which planet is closest to the Sun?',
         o1: 'Venus', o2: 'Mercury', o3: 'Mars', o4: 'Earth',
@@ -466,7 +472,32 @@
       return 'uz';
     }
 
-    function setLang(lang, remember) {
+    function showRelease() {
+      document.getElementById('meta').textContent = T[lang].meta.replace('{v}', RELEASE.v).replace('{mb}', RELEASE.mb);
+      document.querySelectorAll('.dl').forEach(function (a) { a.href = RELEASE.url; });
+    }
+
+    // A new GitHub release shows up here by itself: the page asks GitHub for the latest one on every visit
+    function loadLatestRelease() {
+      if (!window.fetch) return;
+      fetch('https://api.github.com/repos/mainnetworker/Answerify/releases/latest')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rel) {
+          var assets = (rel && rel.assets) || [];
+          var exe = assets.filter(function (a) { return /setup.*\.exe$/i.test(a.name); })[0];
+          if (!exe) return; // keep the fallback
+          RELEASE = {
+            v: String(rel.tag_name).replace(/^v/, ''),
+            mb: String(Math.round(exe.size / 1e6)),
+            url: exe.browser_download_url
+          };
+          showRelease();
+        })
+        .catch(function () {});
+    }
+
+    function setLang(next, remember) {
+      lang = next;
       var t = T[lang];
       document.documentElement.lang = lang;
       document.title = t.page_title;
@@ -478,6 +509,7 @@
       document.querySelectorAll('.langs button').forEach(function (b) {
         b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang));
       });
+      showRelease();
       if (remember) {
         try { localStorage.setItem('lang', lang); } catch (e) {}
         history.replaceState(null, '', '?lang=' + lang + location.hash);
@@ -492,11 +524,11 @@
       }, { threshold: 0.45 }).observe(stage);
     }
 
-    document.querySelectorAll('.dl').forEach(function (a) { a.href = DOWNLOAD; });
     document.querySelectorAll('.langs button').forEach(function (b) {
       b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), true); });
     });
     setLang(pickLang(), false);
+    loadLatestRelease();
   </script>
 </body>
 </html>
