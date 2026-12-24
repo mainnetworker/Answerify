@@ -1,0 +1,29 @@
+Answerify License
+
+Copyright (c) 2026 Answerify Team. All rights reserved.
+
+Answerify (the application, its code, design, texts and icons) belongs to the
+Answerify Team. It is not open source.
+
+You may download Answerify from its official pages and use it free of charge.
+
+Without the written permission of the Answerify Team you may not:
+
+  1. sell, rent or sublicense Answerify, or charge anyone for it;
+  2. copy, publish or distribute it, or offer it for download elsewhere;
+  3. change it, or make another product from it or from any part of it;
+  4. decompile, disassemble or extract its code, except where the law gives
+     you that right and it cannot be waived;
+  5. remove its name, or present it as your own.
+
+Official pages:
+  https://answerifyapp.vercel.app
+  https://github.com/mainnetworker/Answerify
+
+Answerify includes third-party components (Electron, React and others). They
+remain under their own licenses, and nothing here limits the rights those
+licenses give you.
+
+ANSWERIFY IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. TO THE EXTENT THE
+LAW ALLOWS, THE ANSWERIFY TEAM IS NOT LIABLE FOR ANY DAMAGE ARISING FROM ITS
+USE.
